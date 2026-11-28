@@ -33,8 +33,8 @@ from zoneinfo import ZoneInfo
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 PARIS = ZoneInfo("Europe/Paris")
 # Adresse de l'app dans le message Discord : variable de dépôt ADRESSE_APP (Settings > Secrets and variables >
-# Actions > Variables), sinon l'ancienne adresse GitHub Pages.
-ADRESSE_APP = os.environ.get("ADRESSE_APP") or "https://fayzzy11.github.io/Hub_Global/#/marche"
+# Actions > Variables). Aucune adresse n'est écrite dans le code : sans la variable, le message n'a pas de lien.
+ADRESSE_APP = (os.environ.get("ADRESSE_APP") or "").strip()
 RESUME_DEFAUT = ["^FCHI", "^STOXX50E", "^GSPC", "^NDX", "^N225", "EURUSD=X", "^TNX", "GC=F", "BZ=F", "BTC-USD"]
 OUVRIERS = 4  # valeurs demandées en parallèle à Yahoo
 
@@ -238,7 +238,8 @@ def preparer_message(avant, maintenant, lignes, choix, rates):
     texte = f"**Marché mis à jour** · {quand:%d/%m} à {quand:%H:%M}\n" + "\n".join("• " + c for c in cites)
     if rates:
         texte += f"\nSans réponse : {', '.join(rates)}"
-    texte += f"\n<{ADRESSE_APP}>"
+    if ADRESSE_APP:
+        texte += f"\n<{ADRESSE_APP}>"
     pathlib.Path(cible).write_text(json.dumps({"username": "Hub · Marché", "content": texte[:1900]}, ensure_ascii=False), encoding="utf-8")
     print("Message Discord préparé.")
 
