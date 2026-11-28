@@ -1,0 +1,15 @@
+# En-têtes HTTP pour Cloudflare Pages (ignoré par GitHub Pages, où la balise meta CSP de index.html sert de secours).
+# script-src 'self' : aucun script en ligne (tout est dans app.js et assets/). 'wasm-unsafe-eval' : décodeur Draco
+# des modèles 3D (WebAssembly). worker-src blob: : le décodeur Draco tourne dans un worker créé depuis un Blob.
+# img-src https: : logos des fiches, qui peuvent être des images d'autres sites. style 'unsafe-inline' : styles en
+# attribut générés par l'app (pas de script). connect-src : l'app ne parle qu'à elle-même et à l'API de GitHub.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://api.github.com; worker-src 'self' blob:; child-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; manifest-src 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=(), midi=(), magnetometer=(), gyroscope=(), accelerometer=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/sw.js
+  Cache-Control: no-cache

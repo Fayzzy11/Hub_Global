@@ -9,12 +9,19 @@ Tableau de bord personnel sous forme d'application installable : accueil du jour
 - **Ce dépôt (public)** contient uniquement le code de l'application et les données de marché. Aucune donnée personnelle : sans dépôt privé relié, l'app est en mode démonstration avec des données fictives, sans nom.
 - **Le profil** (`data/profil.json` du dépôt privé : prénom, école, import d'emploi du temps, dépôt du bot de veille) personnalise l'app une fois le dépôt relié. Il est créé par l'assistant de bienvenue (dépôt neuf) et se modifie dans Réglages › Profil.
 - **Les données personnelles** (fiches de projets, contacts, cours, briefs, documents) vivent dans un **dépôt privé séparé**. L'application les lit et les écrit avec un jeton GitHub personnel, saisi une fois par appareil et gardé dans le navigateur.
-- Pas de serveur à gérer : GitHub Pages sert l'application, l'API de GitHub sert les données, GitHub Actions met le marché à jour.
+- Pas de serveur à gérer : un hébergeur de pages statiques sert l'application (Cloudflare Pages derrière Cloudflare Access
+  conseillé, ou GitHub Pages), l'API de GitHub sert les données, GitHub Actions met le marché à jour.
 
 ## Mise en route
 
-1. **Activer GitHub Pages** : Settings > Pages > Source « Deploy from a branch », branche `main`, dossier `/ (root)`.
-   L'application est alors à l'adresse `https://<compte>.github.io/<dépôt>/`.
+1. **Publier l'application** (au choix) :
+   - **Cloudflare Pages** (conseillé, dépôt de l'app privé possible) : projet relié au dépôt, branche `main`, sans
+     commande de build, dossier de sortie `/`. Le fichier `_headers` applique les en-têtes de sécurité (CSP,
+     X-Frame-Options…). Mettre **Cloudflare Access** devant le domaine pour exiger une connexion.
+   - **GitHub Pages** : Settings > Pages > Source « Deploy from a branch », branche `main`, dossier `/ (root)`
+     (dépôt public). La CSP s'applique alors par la balise meta de `index.html`.
+   Rien n'est lié à une adresse : le dépôt de l'app (pour le robot du marché) se règle dans le profil
+   (`depot_app` de `data/profil.json`).
 2. **Autoriser le robot du marché** : Settings > Actions > General > Workflow permissions > « Read and write permissions ».
    Puis onglet Actions > « Mise à jour du marché » > Run workflow pour un premier passage.
 3. **Créer un dépôt privé** pour les données, par exemple `Hub_data`.
@@ -149,3 +156,16 @@ documents/                tous les autres fichiers, par dossier
 
 - 50 Mo par fichier envoyé depuis l'application ; GitHub recommande de garder un dépôt sous 1 Go.
 - En cas de perte d'un appareil : supprimer le jeton sur GitHub coupe l'accès partout.
+
+## Sécurité
+
+- Le jeton GitHub est chiffré sur l'appareil (AES-GCM 256, clé PBKDF2-SHA256 600 000 itérations) avec un code
+  obligatoire d'au moins 12 caractères, pas seulement des chiffres. Un ancien code plus court est remplacé à la
+  prochaine ouverture.
+- La copie des données gardée pour l'usage hors ligne et les modifications pas encore envoyées sont chiffrées avec
+  une clé dérivée du même code (sel propre à l'appareil). Les anciennes copies en clair sont effacées.
+- L'app se verrouille après 15 minutes sans activité (réglable : 5, 15, 30 ou 60) ou à la demande (Réglages) :
+  jeton, clés et données en mémoire sont oubliés.
+- Aucun script en ligne : tout le code est dans `app.js` et `assets/`, ce qui permet une CSP stricte
+  (`script-src 'self'`). Les liens venus des données n'acceptent que http, https et mailto.
+- pdf.js 4.10.38 (corrige CVE-2024-4367), appelé avec `isEvalSupported: false`.
