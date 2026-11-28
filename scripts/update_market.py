@@ -32,7 +32,9 @@ from zoneinfo import ZoneInfo
 
 RACINE = pathlib.Path(__file__).resolve().parent.parent
 PARIS = ZoneInfo("Europe/Paris")
-ADRESSE_APP = "https://fayzzy11.github.io/Hub_Global/#/marche"
+# Adresse de l'app dans le message Discord : variable de dépôt ADRESSE_APP (Settings > Secrets and variables >
+# Actions > Variables), sinon l'ancienne adresse GitHub Pages.
+ADRESSE_APP = os.environ.get("ADRESSE_APP") or "https://fayzzy11.github.io/Hub_Global/#/marche"
 RESUME_DEFAUT = ["^FCHI", "^STOXX50E", "^GSPC", "^NDX", "^N225", "EURUSD=X", "^TNX", "GC=F", "BZ=F", "BTC-USD"]
 OUVRIERS = 4  # valeurs demandées en parallèle à Yahoo
 

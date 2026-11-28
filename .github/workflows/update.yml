@@ -8,10 +8,16 @@ on:
     # programmé qui tombe la nuit ne fait rien (garde-fou dans scripts/update_market.py).
     # Pour changer la fréquence, modifie cette ligne : minute, heures, jour du mois, mois, jours de la semaine.
     - cron: "41 6,11,15 * * 1-5"
-  workflow_dispatch: {}   # bouton « Run workflow » pour lancer un passage à la main
+  workflow_dispatch:      # bouton « Run workflow » pour lancer un passage à la main (et lancement par l'app)
+    inputs:
+      discord:
+        description: "Envoyer le message Discord (décocher pour un essai)"
+        type: boolean
+        default: true
 
-permissions:
-  contents: write   # le robot enregistre les JSON mis à jour dans le dépôt
+# Sécurité : aucun droit par défaut ; chaque job ne reçoit que ce dont il a besoin. Le secret Discord n'est
+# donné qu'au job « discord », qui ne récupère PAS le code du dépôt : un script modifié ne peut donc jamais le lire.
+permissions: {}
 
 concurrency:
   group: maj-marche-${{ github.ref }}
@@ -21,18 +27,30 @@ jobs:
   maj:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: write   # enregistrer data/market.json et data/heatmap.json
+    outputs:
+      change: ${{ steps.enregistrer.outputs.change }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - name: Installer les dépendances
-        run: pip install -r scripts/requirements.txt
+      - name: Installer les dépendances (versions et empreintes figées)
+        run: "pip install --require-hashes --only-binary=:all: -r scripts/requirements.txt"
       - name: Récupérer les cours
         env:
           MESSAGE_DISCORD: ${{ runner.temp }}/discord.json
           FORCER_MESSAGE: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
+          ADRESSE_APP: ${{ vars.ADRESSE_APP }}
         run: python scripts/update_market.py
+      - name: Vérifier que seuls les fichiers de données ont changé
+        run: |
+          autres=$(git status --porcelain --untracked-files=all | awk '{print $NF}' | grep -vxE 'data/market\.json|data/heatmap\.json' || true)
+          if [ -n "$autres" ]; then
+            echo "::error::Fichiers modifiés hors de data/market.json et data/heatmap.json : $autres"
+            exit 1
+          fi
       - name: Enregistrer les fichiers mis à jour
         id: enregistrer
         run: |
@@ -53,13 +71,37 @@ jobs:
           done
           echo "::error::Les données n'ont pas pu être enregistrées dans le dépôt."
           exit 1
+      - name: Garder le message Discord pour le job suivant
+        if: steps.enregistrer.outputs.change == 'oui' && hashFiles(format('{0}/discord.json', runner.temp)) != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: message-discord
+          path: ${{ runner.temp }}/discord.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  discord:
+    # Un message par tranche de la journée (matin, midi, après-midi, soir), et à chaque lancement à la main.
+    # Sans le secret DISCORD_WEBHOOK_URL (Settings > Secrets and variables > Actions), ce job ne fait rien.
+    needs: maj
+    if: needs.maj.outputs.change == 'oui' && (github.event_name != 'workflow_dispatch' || inputs.discord)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Récupérer le message
+        id: msg
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: message-discord
+          path: ${{ runner.temp }}/msg
       - name: Prévenir sur Discord
-        # Un message par tranche de la journée (matin, midi, après-midi, soir), et à chaque lancement à la main.
-        # Sans le secret DISCORD_WEBHOOK_URL (Settings > Secrets and variables > Actions), cette étape ne fait rien.
-        if: steps.enregistrer.outputs.change == 'oui'
+        if: steps.msg.outcome == 'success'
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: |
           if [ -z "$DISCORD_WEBHOOK_URL" ]; then echo "Secret DISCORD_WEBHOOK_URL absent : pas de message."; exit 0; fi
-          if [ ! -f "$RUNNER_TEMP/discord.json" ]; then echo "Pas de message pour ce passage."; exit 0; fi
-          curl -sS --fail-with-body -H "Content-Type: application/json" -d @"$RUNNER_TEMP/discord.json" "$DISCORD_WEBHOOK_URL" || echo "::warning::Le message Discord n'est pas parti."
+          f="$RUNNER_TEMP/msg/discord.json"
+          if [ ! -f "$f" ]; then echo "Pas de message pour ce passage."; exit 0; fi
+          /usr/bin/curl -sS --fail-with-body -H "Content-Type: application/json" -d @"$f" "$DISCORD_WEBHOOK_URL" || echo "::warning::Le message Discord n'est pas parti."
