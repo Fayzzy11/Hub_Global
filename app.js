@@ -3578,7 +3578,12 @@ const CATS_PAT = [
   ["Autre", "#B9B1A0", ""]
 ];
 const HORS_BUDGET = ["Épargne et placements"]; // ni dépense ni revenu : de l'argent qui change de poche
-const couleurCat = c => (CATS_PAT.find(x => x[0] === c) || CATS_PAT.at(-1))[1];
+const couleurCat = c => (CATS_PAT.find(x => x[0] === c) || tab(PAT.d?.perso?.categories).map(x => [x.nom, x.couleur]).find(x => x[0] === c) || CATS_PAT.at(-1))[1];
+/* Réglages personnels du budget, gardés dans le fichier chiffré ; tout est tiré des relevés importés (CSV, OFX) */
+const PERSO_DEF = () => ({ budgets: {}, comptes_budget: null, hors_budget: [...HORS_BUDGET], debut_mois: 1, categories: [] });
+const persoPat = () => Object.assign(PERSO_DEF(), PAT.d?.perso || {});
+const catsPat = () => [...CATS_PAT.slice(0, -1).map(c => c[0]), ...tab(PAT.d?.perso?.categories).map(c => c.nom), "Autre"];
+const COUL_PERSO = ["#8C5A2B", "#2F6F8F", "#7D3C98", "#4F7A28", "#A23B5B", "#3D5A80", "#9A6B00", "#5B6770"];
 const motsLib = s => " " + norm(s).replace(/[^a-z0-9]+/g, " ").trim() + " ";
 function categoriser(libelle, montant) {
   const t = motsLib(libelle);
@@ -3651,7 +3656,8 @@ const patEtatTxt = () => PAT.etat === "demo" ? "Exemple : rien n'est enregistré
 function patDemo() {
   const d = PAT_VIDE(), j = n => { const x = new Date(); x.setDate(x.getDate() - n); return isoJour(x); };
   d.comptes = [{ id: "c-cour", nom: "Compte courant", type: "courant", devise: "EUR", solde: 1842.37, solde_date: j(1), source: "exemple" }, { id: "c-liv", nom: "Livret A", type: "epargne", devise: "EUR", solde: 6200, solde_date: j(12), source: "exemple" }, { id: "c-ib", nom: "Interactive Brokers", type: "courtage", devise: "EUR", solde: 9480.5, solde_date: j(1), source: "exemple" }];
-  const O = [[1, "CB MONOPRIX PARIS", -23.4], [2, "UBER EATS", -18.9], [2, "NAVIGO MOIS", -88.8], [3, "VIR RECU SALAIRE ALTERNANCE", 1450], [4, "SPOTIFY", -11.12], [5, "LOYER", -720], [6, "CB FNAC", -39.99], [7, "VIR SEPA INTERACTIVE BROKERS", -300], [8, "PHARMACIE", -12.6], [9, "CB CARREFOUR CITY", -31.75], [11, "UGC CINE", -11.9], [13, "RETRAIT DAB", -40], [16, "SNCF OUIGO", -29], [18, "STARBUCKS", -6.4], [21, "FRAIS COTISATION CARTE", -2.5], [33, "VIR RECU SALAIRE ALTERNANCE", 1450], [35, "LOYER", -720], [37, "CB MONOPRIX", -42.1], [39, "DELIVEROO", -21.3], [42, "NETFLIX", -13.49], [45, "CB DECATHLON", -64.99]];
+  const O = [[6, "CB FNAC", -39.99], [8, "PHARMACIE", -12.6], [16, "SNCF OUIGO", -29], [45, "CB DECATHLON", -64.99], [70, "SNCF OUIGO", -54], [100, "CB ZARA", -79.95], [130, "AIR FRANCE", -186.4], [150, "CB IKEA", -142.3]];
+  for (let k = 0; k < 6; k++) [[3, "VIR RECU SALAIRE ALTERNANCE", 1450], [5, "LOYER", -720], [4, "SPOTIFY", -11.12], [12, "NETFLIX", -13.49], [2, "NAVIGO MOIS", -88.8], [21, "FRAIS COTISATION CARTE", -2.5], [7, "VIR SEPA INTERACTIVE BROKERS", -300], [1, "CB MONOPRIX PARIS", -23.4 - k * 3.1], [9, "CB CARREFOUR CITY", -31.75 + k * 2.4], [15, "CB MONOPRIX", -42.1 + (k % 3) * 6], [2, "UBER EATS", -18.9 - (k % 2) * 7], [17, "DELIVEROO", -21.3 + k], [18, "STARBUCKS", -6.4], [11, "UGC CINE", -11.9], [13, "RETRAIT DAB", -40], [24, "BASIC FIT", -29.99]].forEach(([n, l, m]) => O.push([n + Math.round(k * 30.4), l, Math.round(m * 100) / 100]));
   d.operations = O.map(([n, l, m], i) => ({ id: "o-" + i, compte: "c-cour", date: j(n), libelle: l, montant: m, devise: "EUR", categorie: "" }));
   d.positions = [["VWCE.DE", "Vanguard FTSE All-World", "ETF", "EUR", 38, 128.4], ["CSPX.L", "iShares Core S&P 500", "ETF", "USD", 4, 612.1], ["AAPL", "Apple", "Actions", "USD", 6, 228.5], ["MSFT", "Microsoft", "Actions", "USD", 3, 512.3]].map(([s, n, c, dv, q, p]) => ({ compte: "c-ib", symbole: s, nom: n, classe: c, devise: dv, quantite: q, prix: p, valeur: q * p, cout: q * p * .88, pnl: q * p * .12, date: j(1) }));
   d.historique = [60, 45, 30, 20, 10, 1].map((n, i) => ({ date: j(n), total: 16400 + i * 210 + (i % 2 ? -90 : 60) }));
@@ -3831,12 +3837,146 @@ function aideImport() {
 
 /* ---------- Vue ---------- */
 const moisDe = iso => iso.slice(0, 7), libMois = m => new Date(m + "-15T12:00:00").toLocaleDateString(LOC(), { month: "long", year: "numeric" });
+/* Mois budgétaire : avec un début le 27, le budget de novembre va du 27 octobre au 26 novembre (paie de fin de mois) */
+const decalMois = (m, n) => { const x = new Date(m + "-15T12:00:00"); x.setMonth(x.getMonth() + n); return isoJour(x).slice(0, 7); };
+const jourDebut = () => Math.min(28, Math.max(1, Math.round(+persoPat().debut_mois) || 1));
+const moisBudget = iso => { const j = jourDebut(), m = iso.slice(0, 7); return j > 1 && +iso.slice(8, 10) >= j ? decalMois(m, 1) : m; };
+function bornesMois(m) {
+  const j = jourDebut(), jj = String(j).padStart(2, "0");
+  if (j === 1) { const f = new Date(decalMois(m, 1) + "-01T12:00:00"); f.setDate(0); return [m + "-01", isoJour(f)]; }
+  const f = new Date(m + "-" + jj + "T12:00:00"); f.setDate(f.getDate() - 1); return [decalMois(m, -1) + "-" + jj, isoJour(f)];
+}
+/* Comptes du budget : les comptes courants par défaut (l'épargne et le courtage n'y entrent pas), ou ceux choisis dans Personnaliser */
+const comptesBudget = () => { const p = persoPat().comptes_budget; return new Set(Array.isArray(p) ? p : PAT.d.comptes.filter(c => ["courant", "autre"].includes(c.type)).map(c => c.id)); };
 function budgetMois(m) {
-  const courants = new Set(PAT.d.comptes.filter(c => ["courant", "autre"].includes(c.type)).map(c => c.id)); // le budget suit les comptes courants : l'épargne et le courtage n'y entrent pas
-  const O = PAT.d.operations.filter(o => moisDe(o.date) === m && courants.has(o.compte)), B = O.filter(o => !HORS_BUDGET.includes(o.categorie));
+  const courants = comptesBudget(), hors = persoPat().hors_budget;
+  const O = PAT.d.operations.filter(o => courants.has(o.compte) && moisBudget(o.date) === m), B = O.filter(o => !hors.includes(o.categorie));
   const dep = B.filter(o => o.montant < 0).reduce((a, o) => a + (enEuros(-o.montant, o.devise) ?? 0), 0), rev = B.filter(o => o.montant > 0).reduce((a, o) => a + (enEuros(o.montant, o.devise) ?? 0), 0);
   const parCat = new Map(); B.filter(o => o.montant < 0).forEach(o => parCat.set(o.categorie, (parCat.get(o.categorie) || 0) + (enEuros(-o.montant, o.devise) ?? 0)));
   return { O, dep, rev, cats: [...parCat].sort((a, b) => b[1] - a[1]) };
+}
+/* ---------- Analyse du budget : uniquement d'après les opérations importées des relevés ---------- */
+const MOTS_VIDES_LIB = /^(cb|vir|virement|prlv|prelevement|sepa|carte|paiement|achat|recu|emis|inst|instantane|de|du|le|la|les|des|et|en|au|aux|pour|par|fact|facture|ref|web|www|com|fr|sas|sa|sarl)$/;
+const cleMarchand = lib => motsLib(lib).trim().split(" ").filter(m => m.length > 2 && !MOTS_VIDES_LIB.test(m) && !/\d/.test(m)).slice(0, 2).join(" ");
+const nomMarchand = k => k.replace(/(^|\s)\S/g, c => c.toUpperCase());
+const abrMois = m => new Date(m + "-15T12:00:00").toLocaleDateString(LOC(), { month: "short" }).replace(".", "");
+function analyseBudget(n) {
+  const C = comptesBudget(), hors = persoPat().hors_budget, fin = moisBudget(AUJ());
+  const mois = Array.from({ length: n }, (_, i) => decalMois(fin, i - n + 1)), M = new Map(mois.map(m => [m, { m, dep: 0, rev: 0, cats: new Map() }]));
+  const ops = []; let premier = "";
+  for (const o of tab(PAT.d.operations)) {
+    if (!C.has(o.compte) || hors.includes(o.categorie)) continue;
+    const m = moisBudget(o.date); if (!premier || m < premier) premier = m;
+    const x = M.get(m), v = x ? enEuros(o.montant, o.devise) : null; if (v == null) continue;
+    if (v < 0) { x.dep -= v; x.cats.set(o.categorie, (x.cats.get(o.categorie) || 0) - v); ops.push({ o, m, v: -v }); } else x.rev += v;
+  }
+  const passes = mois.filter(m => m < fin && premier && m >= premier); // mois complets, depuis le premier relevé
+  const moy = f => passes.length ? passes.reduce((a, m) => a + f(M.get(m)), 0) / passes.length : null;
+  const moyCat = new Map(); passes.forEach(m => M.get(m).cats.forEach((v, c) => moyCat.set(c, (moyCat.get(c) || 0) + v / passes.length)));
+  return { mois, M, ops, fin, passes, premier, moyDep: moy(x => x.dep), moyRev: moy(x => x.rev), moyCat };
+}
+function recurrents(A) { // même marchand, au moins 3 mois, montant presque constant, environ une fois par mois
+  const G = new Map(); A.ops.forEach(x => { const k = cleMarchand(x.o.libelle); if (k && !["Retraits", "Virements"].includes(x.o.categorie)) (G.get(k) || G.set(k, []).get(k)).push(x); }); // ni retraits d'espèces ni virements
+  const R = [];
+  for (const [k, L] of G) {
+    const pm = new Map(); L.forEach(x => pm.set(x.m, (pm.get(x.m) || 0) + x.v));
+    if (pm.size < 3 || L.length > pm.size * 1.5) continue;
+    const v = [...pm.values()], moy = v.reduce((a, b) => a + b, 0) / v.length;
+    if (Math.max(...v) > Math.min(...v) * 1.25) continue;
+    const dernier = L.reduce((a, x) => x.o.date > a ? x.o.date : a, "");
+    R.push({ k, moy, nb: pm.size, cat: L.at(-1).o.categorie, actif: joursDepuis(dernier) <= 45 });
+  }
+  return R.sort((a, b) => b.actif - a.actif || b.moy - a.moy);
+}
+function marchands(A) {
+  const G = new Map();
+  A.ops.forEach(x => { const k = cleMarchand(x.o.libelle) || "autres"; const g = G.get(k) || G.set(k, { k, tot: 0, nb: 0 }).get(k); g.tot += x.v; g.nb++; });
+  return [...G.values()].sort((a, b) => b.tot - a.tot);
+}
+function jourPaieSuggere() { // jour habituel du plus gros revenu de chaque mois, d'après les relevés
+  const C = comptesBudget(), P = new Map();
+  tab(PAT.d.operations).forEach(o => { if (!C.has(o.compte) || o.categorie !== "Revenus" || !(o.montant > 0)) return; const m = moisDe(o.date); if (!P.has(m) || P.get(m).montant < o.montant) P.set(m, o); });
+  const J = [...P.values()].map(o => +o.date.slice(8, 10)).sort((a, b) => a - b); if (J.length < 2) return null;
+  const med = J[Math.floor(J.length / 2)]; // le plus tôt des jours proches du jour habituel : une paie avancée (week-end, férié) reste dans le bon mois
+  return Math.min(28, ...J.filter(j => Math.abs(j - med) <= 6));
+}
+function vueAnalyse() {
+  const p = persoPat(), n = [3, 6, 12].includes(PAT.periode) ? PAT.periode : 6, A = analyseBudget(n);
+  const seg = `<div class="rang" style="margin-bottom:14px;justify-content:space-between"><div class="seg" role="group" aria-label="Période analysée">${[3, 6, 12].map(k => `<button data-act="patPeriode" data-n="${k}" aria-pressed="${n === k}">${k} mois</button>`).join("")}</div><button class="btn" data-act="patPerso">Personnaliser</button></div>`;
+  if (!A.ops.length && !A.passes.length) return seg + `<div class="vide"><b>Pas encore assez d'opérations</b>Importe les relevés CSV de tes comptes courants (trois mois ou plus) : l'analyse se calcule uniquement à partir d'eux.<br><br><button class="btn plein" data-act="patImporter">Importer un relevé</button></div>`;
+  const cur = A.M.get(A.fin), [d0, d1] = bornesMois(A.fin), auj = AUJ() < d1 ? AUJ() : d1;
+  const nbJ = Math.round((new Date(d1) - new Date(d0)) / 864e5) + 1, ecoules = Math.max(1, Math.round((new Date(auj) - new Date(d0)) / 864e5) + 1);
+  const proj = cur.dep / ecoules * nbJ, reste = A.moyRev != null ? A.moyRev - A.moyDep : null, taux = A.moyRev > 0 ? reste / A.moyRev : null;
+  const max = Math.max(1, ...A.mois.map(m => Math.max(A.M.get(m).dep, A.M.get(m).rev)));
+  const histo = masque() ? '<p class="doux petit">Graphique masqué avec les montants.</p>' : `<div class="pat-histo">${A.mois.map(m => { const x = A.M.get(m); return `<button class="pat-histo-m" data-act="patVoirMois" data-m="${m}" aria-label="${esc(libMois(m))} : revenus ${esc(fArgent(x.rev))}, dépenses ${esc(fArgent(x.dep))}"><span class="pat-histo-b"><i class="r" style="height:${(x.rev / max * 100).toFixed(1)}%"></i><i class="d" style="height:${(x.dep / max * 100).toFixed(1)}%"></i></span><span class="pat-histo-l${m === A.fin ? " en-cours" : ""}">${esc(abrMois(m))}</span></button>`; }).join("")}</div><p class="doux petit pat-legende"><i class="r"></i>Revenus <i class="d"></i>Dépenses · touche un mois pour voir ses opérations</p>`;
+  const cats = [...new Set([...A.moyCat.keys(), ...cur.cats.keys()])].map(c => [c, cur.cats.get(c) || 0, A.moyCat.get(c) || 0]).sort((a, b) => Math.max(b[1], b[2]) - Math.max(a[1], a[2])).slice(0, 8);
+  const objectifs = Object.entries(p.budgets || {}).filter(([, v]) => v > 0);
+  const R = recurrents(A), Ra = R.filter(r => r.actif), totRec = Ra.reduce((a, r) => a + r.moy, 0);
+  const Mq = marchands(A).slice(0, 8), totDep = A.ops.reduce((a, x) => a + x.v, 0), gros = [...A.ops].sort((a, b) => b.v - a.v).slice(0, 5);
+  const topCats = [...new Set(A.ops.map(x => x.o.categorie))].map(c => [c, A.mois.reduce((a, m) => a + (A.M.get(m).cats.get(c) || 0), 0)]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  return seg + `<div class="pat-grille">
+    <section class="carte pat-net"><div class="sur">${n} derniers mois · moyenne par mois complet${A.passes.length ? ` (${A.passes.length})` : ""}</div>
+      <div class="pat-deuxchiffres" style="margin-top:8px"><div><span class="sur">Dépenses</span><b class="mono">${fArgent(A.moyDep)}</b></div><div><span class="sur">Revenus</span><b class="mono hausse">${fArgent(A.moyRev)}</b></div><div><span class="sur">Reste</span><b class="mono ${reste == null ? "" : reste >= 0 ? "hausse" : "baisse"}">${fArgent(reste, "EUR", true)}</b></div><div><span class="sur">Taux d'épargne</span><b class="mono">${taux == null ? "n.d." : masque() ? "•• %" : (taux * 100).toFixed(0) + " %"}</b></div></div>${histo}</section>
+    <section class="carte"><div class="acc-tete"><h2>Ce mois-ci</h2><span class="doux petit">${esc(fDate(d0))} → ${esc(fDate(d1))}</span></div>
+      <div class="pat-deuxchiffres"><div><span class="sur">Dépensé</span><b class="mono">${fArgent(cur.dep)}</b></div><div><span class="sur">Projection fin de mois</span><b class="mono ${A.moyDep != null && proj > A.moyDep ? "baisse" : ""}">${fArgent(proj)}</b></div></div>
+      ${A.moyDep != null ? `<p class="doux petit">${proj > A.moyDep ? "Au rythme actuel, tu finirais au-dessus" : "Au rythme actuel, tu restes sous"} de ta moyenne (${fArgent(A.moyDep)}).</p>` : ""}
+      ${cats.map(([c, v, m]) => `<div class="pat-op"><span class="pat-lib"><i class="pat-pt" style="background:${esc(couleurCat(c))}"></i>${esc(c)}</span><span class="mono ${m && v > m ? "baisse" : ""}">${fArgent(v)}</span><span class="mono doux petit pat-vs">moy. ${fArgent(m)}</span></div>`).join("")}</section>
+    <section class="carte"><div class="acc-tete"><h2>Objectifs du mois</h2><button class="acc-ouvrir" data-act="patPerso">Modifier ›</button></div>
+      ${objectifs.length ? objectifs.map(([c, b]) => { const v = cur.cats.get(c) || 0, r = v / b; return `<div class="pat-obj"><div class="pat-barre-t"><span><i style="background:${esc(couleurCat(c))}"></i>${esc(c)}</span><b class="mono ${r > 1 ? "baisse" : ""}">${fArgent(v)} / ${fArgent(b)}</b></div><span class="pat-jauge"><span style="width:${Math.min(100, r * 100).toFixed(1)}%;background:${r > 1 ? "var(--baisse)" : r > .8 ? "var(--or)" : "var(--hausse)"}"></span></span></div>`; }).join("") : `<p class="doux petit">Fixe un plafond mensuel par catégorie : je te propose tes moyennes, calculées sur tes relevés.</p><button class="btn" data-act="patPerso">Définir mes objectifs</button>`}</section>
+    <section class="carte"><div class="acc-tete"><h2>Abonnements et charges fixes</h2>${Ra.length ? `<span class="mono">${fArgent(totRec)}<span class="doux petit"> /mois</span></span>` : ""}</div>
+      ${R.length ? R.slice(0, 10).map(r => `<div class="pat-op"><span class="pat-lib"><i class="pat-pt" style="background:${esc(couleurCat(r.cat))}"></i>${esc(nomMarchand(r.k))}<span class="doux petit"> · ${r.nb} mois${r.actif ? "" : " · arrêté ?"}</span></span><span class="mono">${fArgent(r.moy)}</span></div>`).join("") + (Ra.length ? `<p class="doux petit" style="margin-top:8px">Soit ${fArgent(totRec * 12)} par an.</p>` : "") : '<p class="doux petit">Aucune dépense récurrente repérée : il faut au moins trois mois de relevés.</p>'}</section>
+    <section class="carte"><div class="acc-tete"><h2>Où part l'argent</h2><span class="doux petit">${n} mois</span></div>
+      ${Mq.map(g => `<div class="pat-op"><span class="pat-lib">${esc(nomMarchand(g.k))}<span class="doux petit"> · ${g.nb} fois</span></span><span class="mono">${fArgent(g.tot)}</span><span class="mono doux petit pat-vs">${totDep ? (g.tot / totDep * 100).toFixed(0) + " %" : ""}</span></div>`).join("")}</section>
+    <section class="carte"><div class="acc-tete"><h2>Plus grosses dépenses</h2><span class="doux petit">${n} mois</span></div>
+      ${gros.map(x => `<div class="pat-op"><span class="mono doux">${esc(x.o.date.slice(8))}/${esc(x.o.date.slice(5, 7))}</span><span class="pat-lib">${esc(x.o.libelle)}</span><b class="mono">${fArgent(x.v)}</b></div>`).join("")}</section>
+    <section class="carte pat-large"><div class="acc-tete"><h2>Catégories mois par mois</h2></div><div class="table-zone sans-cadre"><table class="pat-table pat-tc"><thead><tr><th>Catégorie</th>${A.mois.map(m => `<th>${esc(abrMois(m))}</th>`).join("")}<th>Moyenne</th></tr></thead><tbody>${topCats.map(([c]) => `<tr><td><i class="pat-pt" style="background:${esc(couleurCat(c))}"></i>${esc(c)}</td>${A.mois.map(m => { const v = A.M.get(m).cats.get(c) || 0, mc = A.moyCat.get(c) || 0; return `<td class="mono${mc && v > mc * 1.25 ? " baisse" : ""}">${v ? fArgent(v) : '<span class="doux">—</span>'}</td>`; }).join("")}<td class="mono"><b>${fArgent(A.moyCat.get(c) || 0)}</b></td></tr>`).join("")}</tbody></table></div><p class="doux petit" style="margin-top:8px">En rouge : plus de 25 % au-dessus de ta moyenne. Tout est calculé uniquement à partir de tes relevés importés, sur les comptes du budget.</p></section>
+  </div>`;
+}
+function dialoguePerso() {
+  const dlg = $("#dlg"), p = persoPat(), A = analyseBudget(6), jp = jourPaieSuggere(), C = comptesBudget(), cats = catsPat();
+  const moyArr = c => Math.round((A.moyCat.get(c) || 0) / 5) * 5;
+  dlg.onclose = null; dlg.onchange = null;
+  dlg.innerHTML = `<div class="feuille-poignee" aria-hidden="true"></div><form method="dialog" id="f-perso"><h2>Personnaliser le budget</h2>
+    <p class="doux petit">Tout est calculé uniquement à partir des relevés que tu importes. Ces réglages sont chiffrés avec le reste du patrimoine.</p>
+    <h3 style="margin-top:14px">Mois budgétaire</h3>
+    <label class="champ">Le mois commence le<select id="pp-jour">${Array.from({ length: 28 }, (_, i) => i + 1).map(j => `<option value="${j}" ${j === jourDebut() ? "selected" : ""}>${j === 1 ? "1er (mois civil)" : j}</option>`).join("")}</select></label>
+    ${jp && jp > 1 ? `<p class="doux petit">D'après tes relevés, ton plus gros revenu arrive vers le ${jp}. <button type="button" class="lien-btn" id="pp-jp">Commencer le mois le ${jp}</button></p>` : ""}
+    <h3 style="margin-top:14px">Comptes dans le budget</h3>
+    ${PAT.d.comptes.length ? PAT.d.comptes.map(c => `<label class="pp-case"><input type="checkbox" data-compte="${esc(c.id)}" ${C.has(c.id) ? "checked" : ""}> ${esc(c.nom)} <span class="doux petit">${esc((TYPES_COMPTE.find(t => t[0] === c.type) || [, ""])[1])}</span></label>`).join("") : '<p class="doux petit">Aucun compte.</p>'}
+    <h3 style="margin-top:14px">Catégories hors budget</h3><p class="doux petit">Ni dépense ni revenu : de l'argent qui change de poche (épargne, virements entre tes comptes…).</p>
+    <div class="pp-cases">${cats.map(c => `<label class="pp-case"><input type="checkbox" data-hors="${esc(c)}" ${p.hors_budget.includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}</div>
+    <h3 style="margin-top:14px">Objectifs mensuels</h3><p class="doux petit">Laisse vide pour ne pas suivre une catégorie. En grisé : ta moyenne${A.passes.length ? ` sur ${A.passes.length} mois` : ""}.</p>
+    <div class="pp-objs">${cats.filter(c => c !== "Revenus").map(c => `<label class="champ pp-obj"><span><i class="pat-pt" style="background:${esc(couleurCat(c))}"></i>${esc(c)}</span><input inputmode="decimal" data-obj="${esc(c)}" value="${p.budgets?.[c] ? esc(String(p.budgets[c]).replace(".", DEC())) : ""}" placeholder="${moyArr(c) || ""}"></label>`).join("")}</div>
+    ${A.passes.length ? '<button type="button" class="btn" id="pp-moy" style="margin-top:8px">Reprendre mes moyennes</button>' : ""}
+    <h3 style="margin-top:14px">Tes catégories</h3>
+    ${tab(p.categories).map((c, i) => `<div class="pat-op"><span class="pat-lib"><i class="pat-pt" style="background:${esc(c.couleur)}"></i>${esc(c.nom)}</span><button type="button" class="btn mini" data-suppr-cat="${i}" aria-label="Supprimer ${esc(c.nom)}">✕</button></div>`).join("")}
+    <div class="rang" style="margin-top:6px"><input class="saisie" id="pp-cat" placeholder="Nouvelle catégorie (ex. Sport, Voyages)" maxlength="30" style="flex:1"><button type="button" class="btn" id="pp-cat-ok">Ajouter</button></div>
+    <p class="doux petit">Une nouvelle catégorie apparaît dans la liste de chaque opération du Budget ; tu peux y ranger un marchand et toutes ses opérations semblables.</p>
+    <div class="rang" style="justify-content:flex-end;margin-top:14px"><button type="button" class="btn" id="pp-annuler">Annuler</button><button class="btn plein" type="submit">Enregistrer</button></div></form>`;
+  const lire = () => {
+    const q = { ...p, debut_mois: +$("#pp-jour").value || 1 };
+    const cc = [...dlg.querySelectorAll("[data-compte]")];
+    if (cc.length) { const ids = cc.filter(x => x.checked).map(x => x.dataset.compte), def = PAT.d.comptes.filter(c => ["courant", "autre"].includes(c.type)).map(c => c.id); q.comptes_budget = ids.length === def.length && ids.every(i => def.includes(i)) ? null : ids; }
+    q.hors_budget = [...dlg.querySelectorAll("[data-hors]")].filter(x => x.checked).map(x => x.dataset.hors);
+    q.budgets = {}; dlg.querySelectorAll("[data-obj]").forEach(x => { const v = nombre(x.value); if (v > 0) q.budgets[x.dataset.obj] = Math.round(v * 100) / 100; });
+    return q;
+  };
+  $("#pp-jp")?.addEventListener("click", () => { $("#pp-jour").value = String(jp); });
+  $("#pp-moy")?.addEventListener("click", () => dlg.querySelectorAll("[data-obj]").forEach(x => { if (x.placeholder) x.value = x.placeholder; }));
+  $("#pp-cat-ok").onclick = () => {
+    const nom = $("#pp-cat").value.trim().replace(/\s+/g, " "); if (!nom) return;
+    if (catsPat().some(c => norm(c) === norm(nom))) return toast("Cette catégorie existe déjà");
+    PAT.d.perso = { ...lire(), categories: [...tab(p.categories), { nom, couleur: COUL_PERSO[tab(p.categories).length % COUL_PERSO.length] }] }; patSauver(); dialoguePerso();
+  };
+  dlg.querySelectorAll("[data-suppr-cat]").forEach(b => b.onclick = () => {
+    const c = p.categories[+b.dataset.supprCat]; if (!c || !confirm(`Supprimer la catégorie « ${c.nom} » ? Ses opérations seront reclassées automatiquement.`)) return;
+    const q = lire(); q.categories = p.categories.filter(x => x !== c); q.hors_budget = q.hors_budget.filter(x => x !== c.nom); delete q.budgets[c.nom];
+    PAT.d.perso = q; PAT.d.regles = tab(PAT.d.regles).filter(r => r.categorie !== c.nom);
+    PAT.d.operations.forEach(o => { if (o.categorie === c.nom) o.categorie = categoriser(o.libelle, o.montant); }); patSauver(); dialoguePerso();
+  });
+  $("#pp-annuler").onclick = () => dlg.close();
+  $("#f-perso").onsubmit = () => { PAT.d.perso = lire(); PAT.mois = moisBudget(AUJ()); patSauver(); RENDU.patrimoine(); };
+  if (!dlg.open) dlg.showModal();
 }
 const PALETTE_PAT = ["#27457A", "#A87B1E", "#28734F", "#6B4FA0", "#C0692B", "#2E7D9A", "#B2452F", "#857F70"];
 const COUL_TYPE = { "Compte courant": "#27457A", "Épargne": "#28734F", "Courtage": "#A87B1E", "Autre": "#857F70" };
@@ -3871,10 +4011,10 @@ RENDU.patrimoine = async () => {
     return;
   }
   const d = PAT.d, total = patTotal(), H = tab(d.historique), il30 = (() => { const j = new Date(); j.setDate(j.getDate() - 30); const iso = isoJour(j); return [...H].reverse().find(h => h.date <= iso); })();
-  const ong = PAT.onglet, mois = PAT.mois ||= moisDe(AUJ()), bm = budgetMois(mois), pos = d.positions, totPos = pos.reduce((a, p) => a + (valPos(p) ?? 0), 0);
+  const ong = PAT.onglet, mois = PAT.mois ||= moisBudget(AUJ()), bm = budgetMois(mois), pos = d.positions, totPos = pos.reduce((a, p) => a + (valPos(p) ?? 0), 0);
   const sansT = sansTaux(), parType = TYPES_COMPTE.map(([k, l]) => [l, d.comptes.filter(c => c.type === k).reduce((a, c) => a + (enEuros(c.solde, c.devise) ?? 0), 0)]).filter(x => x[1] > 0);
   const ligneCompte = c => { const vieux = c.solde_date && joursDepuis(c.solde_date) > 35; return `<button class="pat-compte" data-act="patCompte" data-id="${esc(c.id)}"><span><b>${esc(c.nom)}</b><span class="doux petit">${esc((TYPES_COMPTE.find(t => t[0] === c.type) || [, ""])[1])}${c.solde_date ? " · au " + esc(fDate(c.solde_date)) : ""}${vieux ? ' · <span class="baisse">à mettre à jour</span>' : ""}</span></span><b class="mono">${c.solde == null ? '<span class="doux">solde ?</span>' : fArgent(c.solde, c.devise)}</b></button>`; };
-  const onglets = [["synthese", "Synthèse"], ["comptes", "Comptes"], ["budget", "Budget"], ["portefeuille", "Portefeuille"]];
+  const onglets = [["synthese", "Synthèse"], ["comptes", "Comptes"], ["budget", "Budget"], ["analyse", "Analyse"], ["portefeuille", "Portefeuille"]];
   let corps = "";
   if (!d.comptes.length && ong !== "comptes") corps = `<div class="vide"><b>Aucun compte pour l'instant</b>Glisse un relevé de ta banque (CSV ou OFX) ou ton relevé Interactive Brokers dans la page, ou ajoute un compte à la main.<br><br><span class="rang" style="justify-content:center"><button class="btn plein" data-act="patImporter">Importer un fichier</button><button class="btn" data-act="patNouveau">Ajouter un compte</button><button class="btn" data-act="patAide">Où trouver mes relevés ?</button></span></div>`;
   else if (ong === "synthese") corps = `<div class="pat-grille">
@@ -3890,14 +4030,15 @@ RENDU.patrimoine = async () => {
       <section class="carte"><div class="acc-tete"><h2>Tes règles de catégories</h2></div>${tab(d.regles).length ? d.regles.map((r, i) => `<div class="pat-op"><span class="pat-lib">« ${esc(r.mot)} »</span><span class="puce"><i style="color:${esc(couleurCat(r.categorie))}"></i>${esc(r.categorie)}</span><button class="btn mini" data-act="patRegleSuppr" data-i="${i}" aria-label="Supprimer la règle">✕</button></div>`).join("") : '<p class="doux petit">Quand tu changes la catégorie d\'une opération dans Budget, tu peux l\'appliquer à toutes les opérations semblables : la règle apparaît ici.</p>'}</section>
       <section class="carte"><div class="acc-tete"><h2>Sécurité</h2></div><p class="petit" style="color:var(--encre2)">Fichier chiffré : <span class="mono">data/patrimoine.json</span> dans ton dépôt privé. Le code n'est enregistré nulle part.</p><div class="rang"><button class="btn" data-act="patVerrouiller">Verrouiller</button><button class="btn" data-act="patChangerCode">Changer le code</button><button class="btn" data-act="patExporter">Télécharger une copie (non chiffrée)</button></div></section></div>`;
   else if (ong === "budget") {
-    const O = bm.O.filter(o => (!PAT.cat || o.categorie === PAT.cat) && (!PAT.q || norm(o.libelle).includes(norm(PAT.q)))).sort((a, b) => b.date.localeCompare(a.date)), opts = CATS_PAT.map(c => c[0]);
+    const O = bm.O.filter(o => (!PAT.cat || o.categorie === PAT.cat) && (!PAT.q || norm(o.libelle).includes(norm(PAT.q)))).sort((a, b) => b.date.localeCompare(a.date)), opts = catsPat();
     const decal = n => { const x = new Date(mois + "-15T12:00:00"); x.setMonth(x.getMonth() + n); return isoJour(x).slice(0, 7); };
-    corps = `<div class="rang pat-mois"><button class="btn mini" data-act="patMois" data-m="${decal(-1)}" aria-label="Mois précédent">‹</button><h2>${esc(libMois(mois))}</h2><button class="btn mini" data-act="patMois" data-m="${decal(1)}" aria-label="Mois suivant" ${mois >= moisDe(AUJ()) ? "disabled" : ""}>›</button></div>
+    corps = `<div class="rang pat-mois"><button class="btn mini" data-act="patMois" data-m="${decal(-1)}" aria-label="Mois précédent">‹</button><h2>${esc(libMois(mois))}</h2><button class="btn mini" data-act="patMois" data-m="${decal(1)}" aria-label="Mois suivant" ${mois >= moisBudget(AUJ()) ? "disabled" : ""}>›</button><button class="btn mini" data-act="patPerso" style="margin-left:auto">Personnaliser</button></div>${jourDebut() > 1 ? `<p class="doux petit" style="margin:-8px 0 12px">Du ${esc(fDate(bornesMois(mois)[0]))} au ${esc(fDate(bornesMois(mois)[1]))}</p>` : ""}
       <div class="pat-grille"><section class="carte"><div class="pat-deuxchiffres"><div><span class="sur">Dépenses</span><b class="mono">${fArgent(bm.dep)}</b></div><div><span class="sur">Revenus</span><b class="mono hausse">${fArgent(bm.rev)}</b></div><div><span class="sur">Reste</span><b class="mono ${bm.rev - bm.dep >= 0 ? "hausse" : "baisse"}">${fArgent(bm.rev - bm.dep, "EUR", true)}</b></div></div>
-        ${bm.cats.length ? barres(bm.cats, bm.dep, "patCat") : '<p class="doux">Aucune dépense ce mois-ci.</p>'}${PAT.cat ? `<button class="btn mini" data-act="patCat" data-c="${esc(PAT.cat)}" style="margin-top:8px">Toutes les catégories</button>` : ""}<p class="doux petit" style="margin-top:8px">Seuls les comptes courants entrent dans le budget. Les virements vers l'épargne et les placements ne comptent ni en dépense ni en revenu.</p></section>
+        ${bm.cats.length ? barres(bm.cats, bm.dep, "patCat") : '<p class="doux">Aucune dépense ce mois-ci.</p>'}${PAT.cat ? `<button class="btn mini" data-act="patCat" data-c="${esc(PAT.cat)}" style="margin-top:8px">Toutes les catégories</button>` : ""}<p class="doux petit" style="margin-top:8px">Comptes, catégories hors budget et début du mois : réglables dans Personnaliser. Par défaut, seuls les comptes courants comptent, et l'épargne et les placements ne sont ni dépense ni revenu.</p></section>
       <section class="carte pat-ops"><div class="acc-tete"><h2>${PAT.cat ? esc(PAT.cat) : "Opérations"} <span class="doux petit">· ${O.length}</span></h2></div><input class="saisie" type="search" id="pat-q" placeholder="Chercher un libellé" aria-label="Chercher un libellé" value="${esc(PAT.q)}" style="margin-bottom:8px">
         ${O.length ? O.slice(0, 300).map(o => `<div class="pat-op pat-op-l"><span class="mono doux">${esc(o.date.slice(8))}/${esc(o.date.slice(5, 7))}</span><span class="pat-lib"><span>${esc(o.libelle)}</span><select class="pat-sel" data-op="${esc(o.id)}" aria-label="Catégorie" style="--c:${esc(couleurCat(o.categorie))}">${opts.map(c => `<option ${c === o.categorie ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></span><b class="mono ${o.montant >= 0 ? "hausse" : ""}">${fArgent(o.montant, o.devise, true)}</b></div>`).join("") : '<p class="doux">Aucune opération.</p>'}</section></div>`;
-  } else {
+  } else if (ong === "analyse") corps = vueAnalyse();
+  else {
     const parC = new Map(), parD = new Map(); pos.forEach(p => { parC.set(p.classe || "Autre", (parC.get(p.classe || "Autre") || 0) + (valPos(p) ?? 0)); parD.set(p.devise, (parD.get(p.devise) || 0) + (valPos(p) ?? 0)); });
     const tri = [...pos].sort((a, b) => (valPos(b) ?? 0) - (valPos(a) ?? 0));
     corps = pos.length ? `<div class="pat-grille"><section class="carte"><div class="pat-deuxchiffres"><div><span class="sur">Valeur</span><b class="mono">${fArgent(totPos)}</b></div><div><span class="sur">Plus-value latente</span><b class="mono">${fArgent(pos.reduce((a, p) => a + (enEuros(p.pnl, p.devise) ?? 0), 0), "EUR", true)}</b></div></div><h3 style="margin:12px 0 6px">Par classe</h3>${barres([...parC].sort((a, b) => b[1] - a[1]), totPos, "", (c, i) => PALETTE_PAT[i % 8])}<h3 style="margin:12px 0 6px">Par devise</h3>${barres([...parD].sort((a, b) => b[1] - a[1]), totPos, "", (c, i) => PALETTE_PAT[(i + 2) % 8])}</section>
@@ -3920,6 +4061,9 @@ Object.assign(ACT, {
   patOnglet: d => { PAT.onglet = d.o; RENDU.patrimoine(); },
   patMois: d => { PAT.mois = d.m; PAT.cat = ""; RENDU.patrimoine(); },
   patCat: d => { PAT.cat = PAT.cat === d.c ? "" : d.c; RENDU.patrimoine(); },
+  patPeriode: d => { PAT.periode = +d.n; RENDU.patrimoine(); },
+  patVoirMois: d => { PAT.mois = d.m; PAT.cat = ""; PAT.onglet = "budget"; RENDU.patrimoine(); },
+  patPerso: () => dialoguePerso(),
   patMasquer: () => { R.patMasque = !masque(); sauverReglages(); RENDU.patrimoine(); },
   patImporter: () => choisirFichiers(F => patDepot(F), ".csv,.ofx,.qfx,.txt"),
   patAide: aideImport,
@@ -3934,7 +4078,7 @@ Object.assign(ACT, {
 /* Carte de l'accueil */
 function cartePatrimoine() {
   if (!vuesVisibles().includes("patrimoine")) return "";
-  const ouvert = ["ouvert", "demo"].includes(PAT.etat), bm = ouvert ? budgetMois(moisDe(AUJ())) : null;
+  const ouvert = ["ouvert", "demo"].includes(PAT.etat), bm = ouvert ? budgetMois(moisBudget(AUJ())) : null;
   return carteA("patrimoine", "Patrimoine", ouvert ? `<div class="acc-chiffre"><b class="mono">${fArgent(patTotal())}</b><span>${PAT.etat === "demo" ? "exemple" : "net"}</span></div><div class="pat-deuxchiffres"><div><span class="sur">Dépensé ce mois</span><b class="mono">${fArgent(bm.dep)}</b></div><div><span class="sur">Revenus</span><b class="mono hausse">${fArgent(bm.rev)}</b></div></div>`
     : `<p class="doux">Comptes, budget et portefeuille, chiffrés avec ton code.</p><div class="acc-actions"><button class="btn" data-act="aller" data-v="patrimoine">Ouvrir</button></div>`, { vue: "patrimoine" });
 }
