@@ -166,6 +166,11 @@ documents/                tous les autres fichiers, par dossier
   une clé dérivée du même code (sel propre à l'appareil). Les anciennes copies en clair sont effacées.
 - L'app se verrouille après 15 minutes sans activité (réglable : 5, 15, 30 ou 60) ou à la demande (Réglages) :
   jeton, clés et données en mémoire sont oubliés.
+- L'app ne garde jamais le code. Après un déverrouillage, le navigateur propose de le retenir dans son gestionnaire
+  de mots de passe ; à l'écran de verrouillage, il est prérempli (Chrome et Edge) et un clic sur « Déverrouiller »
+  reste nécessaire.
+- « Actualiser » (bas de la barre de gauche ; menu « Plus » sur téléphone) relit les données sans recharger la
+  page, donc sans reverrouiller l'app. Un jeu qui a des modifications en attente d'envoi n'est pas relu.
 - Aucun script en ligne : tout le code est dans `app.js` et `assets/`, ce qui permet une CSP stricte
   (`script-src 'self'`). Les liens venus des données n'acceptent que http, https et mailto.
 - pdf.js 4.10.38 (corrige CVE-2024-4367), appelé avec `isEvalSupported: false`.

@@ -61,6 +61,7 @@ nav.rail{border-right:1px solid var(--trait);padding:26px 0 18px;display:flex;fl
 .liens a:hover{color:var(--encre)}
 .liens a[aria-current="page"]{color:var(--encre);border-left-color:var(--or);background:linear-gradient(90deg,var(--or-doux),transparent 70%)}
 .pied{padding:14px 24px 0;font-size:12px;color:var(--doux);border-top:1px solid var(--trait)}
+.pied .actu{margin-top:10px}
 main{position:relative;overflow:hidden;min-width:0}
 .vue{display:none;height:100%;overflow:auto;padding:34px clamp(18px,4vw,52px) 60px}
 .vue.active{display:block}
@@ -755,8 +756,9 @@ a.acc-ligne{text-decoration:none}
   <form id="f-verrou">
     <div class="sur">Dépôt privé</div>
     <h1>Déverrouiller le hub</h1>
-    <p class="doux">Ton jeton GitHub est protégé par un code sur cet appareil. Le code ne quitte jamais ce navigateur.</p>
-    <label class="champ">Code<input type="password" id="v-pass" autocomplete="current-password" required autocapitalize="off" spellcheck="false"></label>
+    <p class="doux">Ton jeton GitHub est protégé par un code sur cet appareil. L'app ne garde jamais ce code : ton navigateur peut le retenir dans son gestionnaire de mots de passe.</p>
+    <input type="text" name="username" autocomplete="username" value="Hub" hidden>
+    <label class="champ">Code<input type="password" id="v-pass" name="password" autocomplete="current-password" required autocapitalize="off" spellcheck="false"></label>
     <p class="baisse petit" id="v-err" role="alert"></p>
     <button class="btn plein" type="submit">Déverrouiller</button>
     <button class="btn" type="button" data-act="oublierJeton">Oublier le jeton sur cet appareil</button>
@@ -764,8 +766,9 @@ a.acc-ligne{text-decoration:none}
   <form id="f-code" hidden>
     <div class="sur">Sécurité</div>
     <h1>Choisis un nouveau code</h1>
-    <p class="doux">Ton jeton GitHub et la copie de tes données sur cet appareil sont maintenant protégés par un code d'au moins 12 caractères, pas seulement des chiffres. Une courte phrase convient. Il ne quitte jamais ce navigateur.</p>
-    <label class="champ">Nouveau code<input type="password" id="c-pass" autocomplete="new-password" minlength="12" required autocapitalize="off" spellcheck="false"></label>
+    <p class="doux">Ton jeton GitHub et la copie de tes données sur cet appareil sont maintenant protégés par un code d'au moins 12 caractères, pas seulement des chiffres. Une courte phrase convient. L'app ne le garde jamais : ton navigateur peut le retenir.</p>
+    <input type="text" name="username" autocomplete="username" value="Hub" hidden>
+    <label class="champ">Nouveau code<input type="password" id="c-pass" name="new-password" autocomplete="new-password" minlength="12" required autocapitalize="off" spellcheck="false"></label>
     <label class="champ">Confirme le code<input type="password" id="c-pass2" autocomplete="new-password" minlength="12" required autocapitalize="off" spellcheck="false"></label>
     <p class="baisse petit" id="c-err" role="alert"></p>
     <button class="btn plein" type="submit">Enregistrer le code</button>
