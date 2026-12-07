@@ -1,5 +1,5 @@
 {
-  "_aide": "Valeurs suivies dans la vue Marché (symboles Yahoo Finance). Ajoute, retire ou reclasse des lignes : le robot de mise à jour suit ce fichier. Le premier ticker est celui du tableau de bord de l'univers 3D. Clés facultatives : « secours » (symboles essayés si le premier ne répond pas), « court » (nom court pour les graphiques en barres), « source » (« tresor » : taux du Trésor américain, colonne du fichier officiel ; « bce » : série de la Banque centrale européenne). « historique_jours » : nombre de jours d'historique gardés (375 = un peu plus d'un an). Clé « notification » (à côté de « tickers ») : symboles cités dans le message Discord.",
+  "_aide": "Valeurs suivies dans la vue Marché (symboles Yahoo Finance). Ajoute, retire ou reclasse des lignes : le robot de mise à jour suit ce fichier. Le premier ticker est celui du tableau de bord de l'univers 3D. Clés facultatives : « secours » (symboles essayés si le premier ne répond pas), « court » (nom court pour les graphiques en barres), « source » (« tresor » : taux du Trésor américain, colonne du fichier officiel ; « bce » : série de la Banque centrale européenne ; « fred » : identifiant FRED de la Fed de Saint-Louis ; « boe » : code de la base de la Banque d'Angleterre ; « boc » : série Valet de la Banque du Canada ; « boj » : « base/code » de la Banque du Japon). Les taux souverains par pays de la partie Fixed income se règlent dans config/taux.json. « historique_jours » : nombre de jours d'historique gardés (375 = un peu plus d'un an). Clé « notification » (à côté de « tickers ») : symboles cités dans le message Discord.",
   "historique_jours": 375,
   "tickers": [
     {
@@ -556,6 +556,146 @@
       "source": "bce",
       "serie": "YC/B.U2.EUR.4F.G_N_A.SV_C_YM.SR_30Y",
       "court": "Zone euro 30 ans"
+    },
+    {
+      "symbole": "FED-HAUT",
+      "nom": "Fed : borne haute des fed funds",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Taux directeurs",
+      "source": "fred",
+      "serie": "DFEDTARU",
+      "court": "Fed (borne haute)"
+    },
+    {
+      "symbole": "BCE-DEPOT",
+      "nom": "BCE : taux de la facilité de dépôt",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Taux directeurs",
+      "source": "bce",
+      "serie": "FM/D.U2.EUR.4F.KR.DFR.LEV",
+      "court": "BCE (dépôt)"
+    },
+    {
+      "symbole": "BOE-TAUX",
+      "nom": "Banque d'Angleterre : Bank Rate",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Taux directeurs",
+      "source": "boe",
+      "serie": "IUDBEDR",
+      "court": "BoE"
+    },
+    {
+      "symbole": "BOJ-CALL",
+      "nom": "Banque du Japon : taux au jour le jour (call rate)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Taux directeurs",
+      "source": "boj",
+      "serie": "FM01/STRDCLUCON",
+      "court": "BoJ"
+    },
+    {
+      "symbole": "BOC-TAUX",
+      "nom": "Banque du Canada : taux cible du financement à un jour",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Taux directeurs",
+      "source": "boc",
+      "serie": "V39079",
+      "court": "BoC"
+    },
+    {
+      "symbole": "US-IG-OAS",
+      "nom": "Crédit investment grade US : spread (ICE BofA, OAS)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Spreads de crédit",
+      "source": "fred",
+      "serie": "BAMLC0A0CM",
+      "court": "IG US"
+    },
+    {
+      "symbole": "US-HY-OAS",
+      "nom": "Haut rendement US : spread (ICE BofA, OAS)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Spreads de crédit",
+      "source": "fred",
+      "serie": "BAMLH0A0HYM2",
+      "court": "HY US"
+    },
+    {
+      "symbole": "EUR-HY-OAS",
+      "nom": "Haut rendement euro : spread (ICE BofA, OAS)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Spreads de crédit",
+      "source": "fred",
+      "serie": "BAMLHE00EHYIOAS",
+      "court": "HY euro"
+    },
+    {
+      "symbole": "EM-CORP-OAS",
+      "nom": "Entreprises émergentes : spread (ICE BofA, OAS)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Spreads de crédit",
+      "source": "fred",
+      "serie": "BAMLEMCBPIOAS",
+      "court": "Émergents"
+    },
+    {
+      "symbole": "US-PM-5A",
+      "nom": "Point mort d'inflation US à 5 ans",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Inflation et taux réels",
+      "source": "fred",
+      "serie": "T5YIE",
+      "court": "Point mort 5 ans"
+    },
+    {
+      "symbole": "US-PM-10A",
+      "nom": "Point mort d'inflation US à 10 ans",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Inflation et taux réels",
+      "source": "fred",
+      "serie": "T10YIE",
+      "court": "Point mort 10 ans"
+    },
+    {
+      "symbole": "US-5A5A",
+      "nom": "Inflation anticipée US à 5 ans dans 5 ans",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Inflation et taux réels",
+      "source": "fred",
+      "serie": "T5YIFR",
+      "court": "5 ans dans 5 ans"
+    },
+    {
+      "symbole": "US-REEL-5A",
+      "nom": "Taux réel US à 5 ans (TIPS)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Inflation et taux réels",
+      "source": "fred",
+      "serie": "DFII5",
+      "court": "Réel 5 ans"
+    },
+    {
+      "symbole": "US-REEL-10A",
+      "nom": "Taux réel US à 10 ans (TIPS)",
+      "devise": "%",
+      "groupe": "Taux et obligations",
+      "sous_groupe": "Inflation et taux réels",
+      "source": "fred",
+      "serie": "DFII10",
+      "court": "Réel 10 ans"
     },
     {
       "symbole": "SHY",

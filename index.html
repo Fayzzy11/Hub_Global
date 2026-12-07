@@ -412,6 +412,25 @@ svg.mini{display:block}
 polyline.g-auj{fill:none}
 .g-mois{stroke:var(--doux);stroke-width:1.5;stroke-dasharray:4 4;fill:var(--doux)}
 polyline.g-mois{fill:none}
+/* Fixed income */
+table.fi-tab th{text-align:right}
+table.fi-tab td.cel{text-align:right;line-height:1.25}
+table.fi-tab td.cel b{display:block;font-weight:600;font-size:13.5px}
+table.fi-tab td.cel span{display:block;font-size:11.5px;color:var(--encre2)}
+table.fi-tab td.cel b i{font-style:normal;color:var(--baisse);margin-left:3px}
+table.fi-tab td.fi-v{cursor:pointer}
+table.fi-tab td.fi-v:hover{outline:1px solid var(--or);outline-offset:-2px}
+table.fi-tab td.fi-rien{text-align:center;color:var(--doux)}
+table.fi-tab tr.fi-groupe th{text-align:left;padding:12px 0 4px;font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--doux);background:var(--papier)}
+@container (max-width:560px){table.fi-tab td.cel{padding:6px 3px}table.fi-tab td.cel b{font-size:12px}table.fi-tab td.cel span{font-size:10px;letter-spacing:-.02em}table.fi-tab td.nom{font-size:12.5px}}
+.fi-puces{gap:6px;margin-bottom:10px}
+.fi-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 26px}
+@container (max-width:700px){.fi-cols{grid-template-columns:minmax(0,1fr);gap:14px}}
+.fi-l{display:grid;grid-template-columns:minmax(0,1fr) auto 60px 66px;align-items:center;gap:8px;width:100%;border:0;border-bottom:1px solid var(--trait);background:none;padding:6px 2px;font:inherit;font-size:13.5px;color:inherit;text-align:left;cursor:pointer}
+.fi-l:hover{background:color-mix(in srgb,var(--or) 7%,transparent)}
+.fi-l>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fi-l b,.fi-l .petit{text-align:right}
+.fi-sep{margin:10px 0 2px;font-size:11.5px;color:var(--doux)}
 /* Fiche d'une valeur */
 dialog.fv[open]{width:min(860px,96vw)}
 .fv-perf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}

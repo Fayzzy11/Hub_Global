@@ -1,18 +1,25 @@
 #!/usr/bin/env python3
 """Robot de mise à jour du marché.
 
-Lit config/tickers.json et config/indices.json, puis écrit :
-- data/market.json : chaque valeur suivie avec environ un an de clôtures, et les courbes des taux
-  (Trésor américain et zone euro AAA de la BCE), aujourd'hui et il y a un mois ;
+Lit config/tickers.json, config/taux.json et config/indices.json, puis écrit :
+- data/market.json : chaque valeur suivie avec environ un an de clôtures, les courbes des taux
+  (Trésor américain et zone euro AAA de la BCE) et le bloc « fixed_income » (taux souverains par pays et
+  courbe de chaque pays), aujourd'hui et il y a un mois ;
 - data/heatmap.json : la variation du jour des valeurs des cartes de marché.
 
 Sources :
 - Yahoo Finance (yfinance) : actions, indices, devises, matières premières, crypto. Différé d'environ
   15 minutes, sans garantie. Chaque valeur est demandée séparément, et son dernier point est le dernier
   cours affiché par Yahoo, daté sur sa place de cotation.
+- CNBC (quote.cnbc.com, ts-api.cnbc.com) : taux souverains de chaque pays de config/taux.json, toutes
+  maturités, avec environ deux ans de clôtures. Source non officielle, différée, sans garantie. Si un taux
+  ne répond pas, la source officielle du pays prend le relais quand il y en a une (Trésor américain,
+  Bundesbank, Banque d'Angleterre, ministère des Finances du Japon, Banque du Canada).
 - Trésor américain (home.treasury.gov) : courbe officielle des taux, publiée chaque jour ouvré vers 22 h (Paris).
-- Banque centrale européenne (data-api.ecb.europa.eu) : courbe des emprunts d'État AAA de la zone euro et
-  €STR, publiés chaque jour ouvré pour la veille.
+- Banque centrale européenne (data-api.ecb.europa.eu) : courbe des emprunts d'État AAA de la zone euro,
+  €STR et taux directeurs, publiés chaque jour ouvré pour la veille.
+- FRED (Fed de Saint-Louis), Banque d'Angleterre, Banque du Japon, Banque du Canada : taux directeurs,
+  spreads de crédit (indices ICE BofA), points morts d'inflation et taux réels, selon config/tickers.json.
 
 Si une valeur ne répond pas, ses symboles de secours sont essayés, puis l'ancienne donnée est gardée et
 signalée. Si rien ne répond, les fichiers ne sont pas touchés.
@@ -26,6 +33,7 @@ import os
 import pathlib
 import sys
 import time
+import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
@@ -202,6 +210,244 @@ def courbe(nom, source, maturites, series):
     return {"nom": nom, "source": source, "date": der, "points": points(der), "date_mois": avant, "points_mois": points(avant) if avant else []}
 
 
+# ---------------------------------------------------------------- Autres sources officielles (taux directeurs, crédit, inflation, secours)
+
+NOMS_SOURCES = {"tresor": "Trésor américain", "bce": "BCE", "fred": "FRED (Fed de Saint-Louis)", "boe": "Banque d'Angleterre",
+                "boc": "Banque du Canada", "boj": "Banque du Japon", "bundesbank": "Bundesbank", "mof": "ministère des Finances du Japon"}
+MOIS_EN = {m: i for i, m in enumerate(["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], 1)}
+MOF = "https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/"
+
+
+def taux_lu(v):
+    """Taux lu dans une source (« 4.2245% », « 3,10 », « . ») : nombre fini et plausible (entre −5 et 40), sinon None."""
+    try:
+        x = float(str(v).replace("%", "").replace(",", ".").strip())
+    except (TypeError, ValueError):
+        return None
+    return x if math.isfinite(x) and -5 < x < 40 else None
+
+
+def ouvres(pts):
+    """Jours ouvrés seulement (certaines sources publient aussi le samedi et le dimanche), un point par jour, dans l'ordre."""
+    garde = {}
+    for d, v in pts:
+        try:
+            if v is not None and dt.date.fromisoformat(d).weekday() < 5:
+                garde[d] = v
+        except (TypeError, ValueError):
+            pass
+    return sorted(garde.items())
+
+
+def officiels(source, codes, jours):
+    """Séries d'une source officielle : {code: [(date ISO, taux), ...]} depuis « jours » jours.
+    fred : identifiant FRED ; boe : code de la base de la Banque d'Angleterre ; boc : série Valet de la Banque du
+    Canada ; boj : « base/code » de la Banque du Japon ; bundesbank : maturité de la courbe des Bund (R10XX…) ;
+    mof : colonne du fichier du ministère des Finances du Japon (10Y…)."""
+    debut = dt.date.today() - dt.timedelta(days=jours)
+    sortie = {}
+
+    def ajouter(code, jour, valeur):
+        sortie.setdefault(code, []).append((jour, taux_lu(valeur)))
+    try:
+        if source == "fred":  # une requête par série : FRED renvoie un zip quand on en demande plusieurs
+            for c in codes:
+                for l in list(csv.reader(io.StringIO(telecharger(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={urllib.parse.quote(c)}&cosd={debut}") or "")))[1:]:
+                    if len(l) >= 2:
+                        ajouter(c, l[0], l[1])
+        elif source == "bundesbank":
+            t = telecharger("https://api.statistiken.bundesbank.de/rest/data/BBSIS/D.I.ZST.ZI.EUR.S1311.B.A604."
+                            f"{'+'.join(codes)}.R.A.A._Z._Z.A?startPeriod={debut}&format=sdmx_csv")
+            for l in csv.DictReader(io.StringIO((t or "").lstrip("﻿")), delimiter=";"):
+                ajouter(l.get("BBK_SEIS_MATURITY"), l.get("TIME_PERIOD"), l.get("OBS_VALUE"))
+        elif source == "boe":
+            depuis = f"{debut.day:02d}/{list(MOIS_EN)[debut.month - 1]}/{debut.year}"
+            t = telecharger("https://www.bankofengland.co.uk/boeapps/database/_iadb-fromshowcolumns.asp?csv.x=yes"
+                            f"&Datefrom={depuis}&Dateto=now&SeriesCodes={','.join(codes)}&CSVF=TN&UsingCodes=Y&VPD=Y&VFD=N")
+            for l in csv.DictReader(io.StringIO(t or "")):
+                try:
+                    j, m, a = (l.get("DATE") or "").split(" ")
+                    jour = dt.date(int(a), MOIS_EN[m], int(j)).isoformat()
+                except (ValueError, KeyError):
+                    continue
+                for c in codes:
+                    ajouter(c, jour, l.get(c))
+        elif source == "boc":
+            t = telecharger(f"https://www.bankofcanada.ca/valet/observations/{','.join(codes)}/json?start_date={debut}")
+            for o in json.loads(t)["observations"] if t else []:
+                for c in codes:
+                    ajouter(c, o.get("d"), (o.get(c) or {}).get("v"))
+        elif source == "boj":
+            for c in codes:
+                base, code = c.split("/", 1)
+                t = telecharger(f"https://www.stat-search.boj.or.jp/api/v1/getDataCode?format=csv&lang=en&db={base}&code={code}&startDate={debut:%Y%m}")
+                for l in csv.reader(io.StringIO(t or "")):
+                    if len(l) >= 8 and l[0] == code and len(l[6]) == 8 and l[6].isdigit():
+                        ajouter(c, f"{l[6][:4]}-{l[6][4:6]}-{l[6][6:]}", l[7])
+        elif source == "mof":  # historique (jusqu'au mois dernier), puis le mois en cours
+            for url in (MOF + "historical/jgbcme_all.csv", MOF + "jgbcme.csv"):
+                lignes = list(csv.reader(io.StringIO(telecharger(url) or "")))
+                entete = next((l for l in lignes if l and l[0].strip() == "Date"), None)
+                if not entete:
+                    continue
+                col = {c: entete.index(c) for c in codes if c in entete}
+                for l in lignes:
+                    try:
+                        a, m, j = (int(x) for x in l[0].split("/"))
+                        jour = dt.date(a, m, j)
+                    except (ValueError, IndexError):
+                        continue
+                    if jour >= debut:
+                        for c, i in col.items():
+                            ajouter(c, jour.isoformat(), l[i] if i < len(l) else None)
+    except Exception as e:  # une source illisible ne doit pas arrêter le passage : ses valeurs gardent leur dernière donnée
+        print(f"{NOMS_SOURCES.get(source, source)} : réponse illisible ({type(e).__name__} : {e})", file=sys.stderr)
+    return {c: ouvres([p for p in v if p[0] and p[0] >= debut.isoformat()]) for c, v in sortie.items() if c}
+
+
+# ---------------------------------------------------------------- Fixed income : taux souverains par pays (CNBC)
+
+# Maturités : code de l'app → (code CNBC, durée en années, libellé)
+MATURITES = {"1M": ("1M", 1 / 12, "1 mois"), "3M": ("3M", .25, "3 mois"), "6M": ("6M", .5, "6 mois"), "1A": ("1Y", 1, "1 an"),
+             "2A": ("2Y", 2, "2 ans"), "3A": ("3Y", 3, "3 ans"), "5A": ("5Y", 5, "5 ans"), "7A": ("7Y", 7, "7 ans"),
+             "10A": ("10Y", 10, "10 ans"), "20A": ("20Y", 20, "20 ans"), "30A": ("30Y", 30, "30 ans")}
+CNBC_COTES = "https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1&symbols="
+CNBC_HISTO = "https://ts-api.cnbc.com/harmony/app/charts/1Y.json?symbol="
+BUDGET_CNBC = 300  # secondes au plus pour les historiques : au-delà, les taux restants passent au secours
+
+
+def cnbc_cotations(symboles):
+    """Dernières cotations de CNBC : {symbole: (date ISO, taux)}, par paquets de 40. Une maturité que CNBC ne cote
+    pas pour un pays est simplement absente."""
+    sortie = {}
+    for i in range(0, len(symboles), 40):
+        t = telecharger(CNBC_COTES + urllib.parse.quote("|".join(symboles[i:i + 40]), safe=""))
+        try:
+            cotes = json.loads(t)["FormattedQuoteResult"]["FormattedQuote"] if t else []
+        except (ValueError, KeyError, TypeError):
+            print("CNBC : cotations illisibles", file=sys.stderr)
+            cotes = []
+        for c in cotes if isinstance(cotes, list) else [cotes]:
+            v, jour = taux_lu(c.get("last")), str(c.get("last_time") or "")[:10]
+            if v is not None and c.get("symbol") and ouvres([(jour, v)]):
+                sortie[c["symbol"]] = (jour, v)
+    return sortie
+
+
+def cnbc_historique(symbole):
+    """Clôtures quotidiennes de CNBC (environ deux ans) : [(date ISO, taux), ...], ou [] si rien n'arrive."""
+    for essai in (1, 2, 3):
+        t = telecharger(CNBC_HISTO + urllib.parse.quote(symbole, safe=""))
+        if t is None:  # le réseau ne répond pas (telecharger a déjà réessayé) : inutile d'insister
+            return []
+        try:
+            barres = json.loads(t)["barData"]["priceBars"]
+            break
+        except (ValueError, KeyError, TypeError):  # réponse coupée en route : on la redemande
+            print(f"{symbole} : historique CNBC illisible (essai {essai})", file=sys.stderr)
+            time.sleep(2 * essai)
+    else:
+        return []
+    pts = []
+    for b in barres or []:
+        j = str(b.get("tradeTime") or "")[:8]
+        if len(j) == 8 and j.isdigit():
+            pts.append((f"{j[:4]}-{j[4:6]}-{j[6:]}", taux_lu(b.get("close"))))
+    return ouvres(pts)
+
+
+def avec_cotation(pts, cote):
+    """Historique complété par la dernière cotation, qui fait foi pour son jour (comme le dernier cours de Yahoo)."""
+    if cote and ouvres([cote]) and (not pts or cote[0] >= pts[-1][0]):
+        return [p for p in pts if p[0] < cote[0]] + [cote]
+    return pts
+
+
+def courbe_recente(nom, par_maturite, source="CNBC"):
+    """Courbe d'un pays : dernier taux de chaque maturité (s'il date de moins de 5 jours) et taux d'il y a un mois."""
+    vivants = {m: pts for m, pts in par_maturite.items() if pts and m in MATURITES}
+    if not vivants:
+        return None
+    der = max(pts[-1][0] for pts in vivants.values())
+    jour = dt.date.fromisoformat(der)
+    recent, cible, plancher = ((jour - dt.timedelta(days=n)).isoformat() for n in (5, 30, 37))
+    ordre = sorted(vivants, key=lambda m: MATURITES[m][1])
+
+    def point(m, v):
+        return {"m": m, "a": round(MATURITES[m][1], 4), "v": round(v, 3)}
+    points = [point(m, vivants[m][-1][1]) for m in ordre if vivants[m][-1][0] >= recent]
+    if len(points) < 2:
+        return None
+    mois = {m: max((p for p in vivants[m] if plancher <= p[0] <= cible), default=None) for m in ordre}
+    points_mois = [point(m, mois[m][1]) for m in ordre if mois[m]]
+    return {"nom": nom, "source": source, "date": der, "points": points,
+            "date_mois": max((p[0] for p in mois.values() if p), default=None) if len(points_mois) >= 2 else None,
+            "points_mois": points_mois if len(points_mois) >= 2 else []}
+
+
+def fixed_income(cfg, T, jours, ancien, limite, precedent):
+    """Taux souverains de config/taux.json. Renvoie (lignes pour le tableau des valeurs, bloc « fixed_income »,
+    symboles sans réponse). Un taux que CNBC ne donne pas passe à la source officielle du pays, sinon garde sa
+    dernière valeur connue (signalée)."""
+    pays = [p for p in cfg.get("pays", []) if p.get("code") and p.get("nom") and "{m}" in str(p.get("cnbc", ""))]
+    if not pays:
+        return [], None, []
+    tableau = [m for m in cfg.get("maturites_tableau", ["2A", "5A", "10A", "30A"]) if m in MATURITES]
+    sur_courbe = [m for m in cfg.get("maturites_courbe", list(MATURITES)) if m in MATURITES]
+
+    def du_tableau(p):
+        return [m for m in p.get("maturites", tableau) if m in MATURITES]
+    sym = {(p["code"], m): p["cnbc"].replace("{m}", MATURITES[m][0]) for p in pays for m in dict.fromkeys(sur_courbe + du_tableau(p))}
+    cotes = cnbc_cotations(list(sym.values()))
+    fin = time.time() + BUDGET_CNBC
+    a_lire = [s for s in sym.values() if s in cotes]
+    with ThreadPoolExecutor(OUVRIERS) as pool:
+        histo = dict(zip(a_lire, pool.map(lambda s: cnbc_historique(s) if time.time() < fin else [], a_lire)))
+    S = {s: avec_cotation(histo.get(s, []), cotes.get(s)) for s in sym.values()}
+    print(f"CNBC : {len(cotes)} taux cotés sur {len(sym)} demandés, {sum(len(v) >= 2 for v in S.values())} avec historique")
+
+    # Secours officiels, seulement pour les taux du tableau que CNBC n'a pas donnés
+    besoins = {}
+    for p in pays:
+        o = p.get("officiel") or {}
+        for m in du_tableau(p):
+            code = (o.get("maturites") or {}).get(m)
+            if len(S[sym[(p["code"], m)]]) < 2 and o.get("source") and code:
+                besoins.setdefault(o["source"], set()).add(code)
+    secours = {src: ({c: ouvres(T.get(c, [])) for c in codes} if src == "tresor" else officiels(src, sorted(codes), jours))
+               for src, codes in besoins.items()}
+
+    lignes, rates = [], []
+    for p in pays:
+        o = p.get("officiel") or {}
+        for m in du_tableau(p):
+            s = sym[(p["code"], m)]
+            base = {"symbole": s, "nom": f"{p['nom']} · taux à {MATURITES[m][2]}", "court": f"{p['nom']} · {MATURITES[m][2]}",
+                    "devise": "%", "groupe": "Taux et obligations",
+                    "sous_groupe": "Emprunts d'État · G7" if p.get("zone") == "G7" else "Emprunts d'État · autres pays",
+                    "pays": p["code"], "maturite": m}
+            r = (S[s], None, s) if len(S[s]) >= 2 else None
+            if not r:
+                pts = secours.get(o.get("source"), {}).get((o.get("maturites") or {}).get(m), [])
+                r = (pts, None, f"{NOMS_SOURCES.get(o.get('source'), o.get('source'))} (secours)") if len(pts) >= 2 else None
+            if not r:
+                rates.append(s)
+            lignes.append(construire_ligne(base, r, ancien, limite))
+
+    anciennes = (precedent.get("fixed_income") or {}).get("courbes") or {}
+    courbes = {}
+    for p in pays:
+        c = courbe_recente(p["nom"], {m: S[sym[(p["code"], m)]] for m in sur_courbe})
+        if c:
+            courbes[p["code"]] = c
+        elif p["code"] in anciennes:
+            courbes[p["code"]] = {**anciennes[p["code"]], "ancienne": True}
+    bloc = {"source": "CNBC (cotations différées, non garanties)",
+            "secours": "Trésor américain, Bundesbank, Banque d'Angleterre, ministère des Finances du Japon, Banque du Canada",
+            "maturites": tableau, "pays": [{k: p[k] for k in ("code", "nom", "zone", "euro") if k in p} for p in pays], "courbes": courbes}
+    return lignes, bloc, rates
+
+
 # ---------------------------------------------------------------- Message Discord
 
 def nombre(x):
@@ -252,6 +498,25 @@ def compacter(pts):
     return {"d0": pts[0][0], "j": [(dt.date.fromisoformat(d) - d0).days for d, _ in pts], "c": [arrondi(c) for _, c in pts]}
 
 
+def construire_ligne(base, r, ancien, limite):
+    """Ligne de data/market.json pour une valeur. r : (points, heure du dernier cours, source) ou None si rien n'a
+    répondu ; dans ce cas, la dernière donnée connue est gardée et signalée."""
+    s = base["symbole"]
+    if r:
+        pts, heure, source = r
+        recents = [p for p in pts if p[0] >= limite]
+        pts = recents if len(recents) >= 2 else pts[-2:]
+        dernier, avant = pts[-1][1], pts[-2][1]
+        ligne = {**base, "cours": arrondi(dernier), "variation_pct": round((dernier / avant - 1) * 100, 2) if avant else None,
+                 "cloture_precedente": arrondi(avant), "date_cours": pts[-1][0], "heure_cours": heure, "h": compacter(pts)}
+        if source not in (s, None):
+            ligne["source"] = source  # symbole de secours, ou source officielle
+        return ligne
+    if s in ancien:  # on garde la dernière donnée connue, en le signalant
+        return {**ancien[s], **base, "erreur": "non rafraîchi"}
+    return {**base, "cours": None, "variation_pct": None, "erreur": "indisponible"}
+
+
 def passage_de_nuit(quand=None, manuel=None):
     """Garde-fou : GitHub lance parfois les passages programmés avec plusieurs heures de retard (jusqu'à 4 h du
     matin). Un passage programmé qui tombe la nuit (avant 7 h ou à partir de 23 h, heure de Paris) ne fait rien.
@@ -279,7 +544,12 @@ def main():
     T = tresor()  # sert aussi à la courbe des taux américains
     cles_bce = sorted({t["serie"] for t in suivis if t.get("source") == "bce"} | {CLE_BCE + m[0] for m in MAT_BCE})
     B = bce(cles_bce, profondeur)
-    print(f"Trésor : {len(T)} maturités ; BCE : {len(B)} séries")
+    besoins = {}  # autres sources officielles des valeurs suivies (taux directeurs, crédit, inflation)
+    for t in suivis:
+        if t.get("source") in ("fred", "boe", "boc", "boj") and t.get("serie"):
+            besoins.setdefault(t["source"], set()).add(t["serie"])
+    O = {src: officiels(src, sorted(codes), profondeur) for src, codes in besoins.items()}
+    print(f"Trésor : {len(T)} maturités ; BCE : {len(B)} séries ; autres sources : " + (", ".join(f"{NOMS_SOURCES[s]} {len(v)}" for s, v in O.items()) or "aucune"))
 
     # ---------- tableau : data/market.json ----------
     precedent = lire("data/market.json", {})
@@ -291,34 +561,37 @@ def main():
             pts = T.get(t.get("colonne", ""), [])
             return (pts, None, "Trésor américain") if len(pts) >= 2 else None
         if src == "bce":
-            pts = B.get(t.get("serie", ""), [])
+            pts = ouvres(B.get(t.get("serie", ""), []))
             return (pts, None, "BCE") if len(pts) >= 2 else None
+        if src in O:
+            pts = O[src].get(t.get("serie", ""), [])
+            return (pts, None, NOMS_SOURCES[src]) if len(pts) >= 2 else None
+        if src:
+            return None
         return lire_valeur(t["symbole"], t.get("secours", []), profondeur)
 
     with ThreadPoolExecutor(OUVRIERS) as pool:
         reponses = list(pool.map(obtenir, suivis))
     lignes, rates = [], []
     for t, r in zip(suivis, reponses):
-        s = t["symbole"]
-        base = {k: t[k] for k in ("symbole", "nom", "devise", "groupe", "sous_groupe", "court") if t.get(k)}
-        if r:
-            pts, heure, source = r
-            pts = [p for p in pts if p[0] >= limite] or pts[-2:]
-            dernier, avant = pts[-1][1], pts[-2][1]
-            ligne = {**base, "cours": arrondi(dernier), "variation_pct": round((dernier / avant - 1) * 100, 2) if avant else None,
-                     "cloture_precedente": arrondi(avant), "date_cours": pts[-1][0], "heure_cours": heure, "h": compacter(pts)}
-            if source not in (s, None):
-                ligne["source"] = source  # symbole de secours, Trésor ou BCE
-            lignes.append(ligne)
-        else:
-            rates.append(s)
-            if s in ancien:  # on garde la dernière donnée connue, en le signalant
-                lignes.append({**ancien[s], **base, "erreur": "non rafraîchi"})
-            else:
-                lignes.append({**base, "cours": None, "variation_pct": None, "erreur": "indisponible"})
+        base = {k: t[k] for k in ("symbole", "nom", "devise", "groupe", "sous_groupe", "court", "pays", "maturite") if t.get(k)}
+        if not r:
+            rates.append(t["symbole"])
+        lignes.append(construire_ligne(base, r, ancien, limite))
     if suivis and len(rates) == len(suivis):
         print("Aucune valeur n'a répondu : data/market.json est laissé tel quel.", file=sys.stderr)
         return 1
+    # ---------- fixed income : taux souverains par pays ----------
+    try:
+        lignes_fi, fi, rates_fi = fixed_income(lire("config/taux.json", {}), T, profondeur, ancien, limite, precedent)
+    except Exception as e:  # une erreur ici ne doit pas empêcher la mise à jour du reste du marché
+        print(f"::warning::Fixed income non rafraîchi ({type(e).__name__} : {e}) : dernières données gardées")
+        lignes_fi = [{**t, "erreur": "non rafraîchi"} for t in precedent.get("tickers", []) if t.get("pays") and t.get("maturite")]
+        fi, rates_fi = precedent.get("fixed_income"), []
+    if rates_fi:
+        print(f"::warning::Taux souverains sans réponse : {', '.join(rates_fi)}")
+    if fi is None and precedent.get("fixed_income"):
+        fi = precedent["fixed_income"]  # configuration vide ou illisible : on garde le dernier bloc connu
     courbes = {}
     cu = courbe("États-Unis · emprunts du Trésor", "Trésor américain", MAT_TRESOR, T)
     ce = courbe("Zone euro · emprunts d'État notés AAA", "BCE", [(CLE_BCE + c, l, a) for c, l, a in MAT_BCE], B)
@@ -328,9 +601,15 @@ def main():
         courbes["eur"] = ce
     if not courbes and precedent.get("courbes"):
         courbes = precedent["courbes"]  # garde les dernières courbes connues
-    ecrire("data/market.json", {"derniere_maj": maintenant, "format": 2, "source": "Yahoo Finance (différé d'environ 15 minutes, non garanti), Trésor américain, BCE",
-                                "tickers": lignes, "courbes": courbes})
-    print(f"market.json : {len(suivis) - len(rates)} valeurs à jour sur {len(suivis)}" + (f" ; sans réponse : {', '.join(rates)}" if rates else ""))
+    marche = {"derniere_maj": maintenant, "format": 2,
+              "source": "Yahoo Finance (différé d'environ 15 minutes, non garanti), CNBC (taux souverains, différés, non garantis), "
+                        "Trésor américain, BCE, FRED, Banque d'Angleterre, Banque du Japon, Banque du Canada",
+              "tickers": lignes + lignes_fi, "courbes": courbes}
+    if fi:
+        marche["fixed_income"] = fi
+    ecrire("data/market.json", marche)
+    print(f"market.json : {len(suivis) - len(rates)} valeurs à jour sur {len(suivis)}" + (f" ; sans réponse : {', '.join(rates)}" if rates else "")
+          + f" ; taux souverains : {len(lignes_fi) - len(rates_fi)} sur {len(lignes_fi)}")
     if rates:
         print(f"::warning::Valeurs sans réponse : {', '.join(rates)}")
     preparer_message(precedent.get("derniere_maj"), maintenant, lignes, cfg.get("notification") or RESUME_DEFAUT, rates)

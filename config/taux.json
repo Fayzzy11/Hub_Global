@@ -1,0 +1,162 @@
+{
+  "_aide": "Taux souverains de la partie Fixed income (vue Marché). Source : cotations de CNBC (différées, non garanties), avec environ deux ans d'historique. « cnbc » : symbole CNBC du pays, {m} étant remplacé par la maturité (2Y, 10Y…). « maturites_tableau » : maturités du tableau et des écarts (les codes de l'app : 1M, 3M, 6M, 1A, 2A, 3A, 5A, 7A, 10A, 20A, 30A) ; un pays peut avoir sa propre liste « maturites ». « maturites_courbe » : maturités demandées pour les courbes (celles que CNBC ne cote pas pour un pays sont ignorées). « zone » : G7 ou autres. « euro » : pays de la zone euro. « officiel » : source officielle prise si CNBC ne répond pas (tresor : colonne du Trésor américain ; bundesbank : maturité de la courbe des Bund ; boe : code de la Banque d'Angleterre ; mof : colonne du ministère des Finances du Japon ; boc : série de la Banque du Canada).",
+  "maturites_tableau": [
+    "2A",
+    "5A",
+    "10A",
+    "30A"
+  ],
+  "maturites_courbe": [
+    "1M",
+    "3M",
+    "6M",
+    "1A",
+    "2A",
+    "3A",
+    "5A",
+    "7A",
+    "10A",
+    "20A",
+    "30A"
+  ],
+  "pays": [
+    {
+      "code": "US",
+      "nom": "États-Unis",
+      "zone": "G7",
+      "cnbc": "US{m}",
+      "officiel": {
+        "source": "tresor",
+        "maturites": {
+          "2A": "2 Yr",
+          "5A": "5 Yr",
+          "10A": "10 Yr",
+          "30A": "30 Yr"
+        }
+      }
+    },
+    {
+      "code": "DE",
+      "nom": "Allemagne",
+      "zone": "G7",
+      "cnbc": "DE{m}-DE",
+      "euro": true,
+      "officiel": {
+        "source": "bundesbank",
+        "maturites": {
+          "2A": "R02XX",
+          "5A": "R05XX",
+          "10A": "R10XX",
+          "30A": "R30XX"
+        }
+      }
+    },
+    {
+      "code": "FR",
+      "nom": "France",
+      "zone": "G7",
+      "cnbc": "FR{m}-FR",
+      "euro": true
+    },
+    {
+      "code": "IT",
+      "nom": "Italie",
+      "zone": "G7",
+      "cnbc": "IT{m}-IT",
+      "euro": true
+    },
+    {
+      "code": "GB",
+      "nom": "Royaume-Uni",
+      "zone": "G7",
+      "cnbc": "GB{m}-GB",
+      "officiel": {
+        "source": "boe",
+        "maturites": {
+          "5A": "IUDSNPY",
+          "10A": "IUDMNPY"
+        }
+      }
+    },
+    {
+      "code": "JP",
+      "nom": "Japon",
+      "zone": "G7",
+      "cnbc": "JP{m}-JP",
+      "officiel": {
+        "source": "mof",
+        "maturites": {
+          "2A": "2Y",
+          "5A": "5Y",
+          "10A": "10Y",
+          "30A": "30Y"
+        }
+      }
+    },
+    {
+      "code": "CA",
+      "nom": "Canada",
+      "zone": "G7",
+      "cnbc": "CA{m}-CA",
+      "officiel": {
+        "source": "boc",
+        "maturites": {
+          "2A": "BD.CDN.2YR.DQ.YLD",
+          "5A": "BD.CDN.5YR.DQ.YLD",
+          "10A": "BD.CDN.10YR.DQ.YLD",
+          "30A": "BD.CDN.LONG.DQ.YLD"
+        }
+      }
+    },
+    {
+      "code": "ES",
+      "nom": "Espagne",
+      "zone": "autres",
+      "cnbc": "ES{m}-ES",
+      "euro": true
+    },
+    {
+      "code": "PT",
+      "nom": "Portugal",
+      "zone": "autres",
+      "cnbc": "PT{m}-PT",
+      "euro": true,
+      "maturites": [
+        "2A",
+        "5A",
+        "10A"
+      ]
+    },
+    {
+      "code": "CH",
+      "nom": "Suisse",
+      "zone": "autres",
+      "cnbc": "CH{m}-CH",
+      "maturites": [
+        "2A",
+        "10A"
+      ]
+    },
+    {
+      "code": "AU",
+      "nom": "Australie",
+      "zone": "autres",
+      "cnbc": "AU{m}-AU",
+      "maturites": [
+        "2A",
+        "5A",
+        "10A"
+      ]
+    },
+    {
+      "code": "CN",
+      "nom": "Chine",
+      "zone": "autres",
+      "cnbc": "CN{m}-CN",
+      "maturites": [
+        "2A",
+        "10A"
+      ]
+    }
+  ]
+}
