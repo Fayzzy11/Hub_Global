@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Robot de mise à jour du marché.
 
-Lit config/tickers.json, config/taux.json et config/indices.json, puis écrit :
+Lit config/tickers.json, config/taux.json, config/actions.json et config/indices.json, puis écrit :
 - data/market.json : chaque valeur suivie avec environ un an de clôtures, les courbes des taux
-  (Trésor américain et zone euro AAA de la BCE) et le bloc « fixed_income » (taux souverains par pays et
-  courbe de chaque pays), aujourd'hui et il y a un mois ;
+  (Trésor américain et zone euro AAA de la BCE), le bloc « fixed_income » (taux souverains par pays et
+  courbe de chaque pays, aujourd'hui et il y a un mois) et le bloc « actions » (univers de valeurs
+  individuelles : CAC 40, Euro Stoxx 50, grandes valeurs américaines) ;
 - data/heatmap.json : la variation du jour des valeurs des cartes de marché.
 
 Sources :
@@ -448,6 +449,50 @@ def fixed_income(cfg, T, jours, ancien, limite, precedent):
     return lignes, bloc, rates
 
 
+# ---------------------------------------------------------------- Equity : valeurs individuelles (Yahoo)
+
+PLACES_EURO = ("PA", "DE", "AS", "MI", "MC", "BR", "HE", "IR", "LS", "VI")
+
+
+def devise_action(symbole):
+    """Devise d'une action d'après sa place de cotation (suffixe Yahoo) : sans suffixe, une valeur américaine."""
+    if "." not in symbole:
+        return "USD"
+    return "EUR" if symbole.rsplit(".", 1)[1] in PLACES_EURO else ""
+
+
+def equity(cfg, jours, ancien, limite):
+    """Valeurs individuelles de config/actions.json, avec environ un an de clôtures. Renvoie (lignes pour le tableau
+    des valeurs, bloc « actions », symboles sans réponse, {symbole: points} réutilisés pour les cartes de marché).
+    Une valeur présente dans plusieurs univers n'est lue qu'une fois."""
+    univers = [u for u in cfg.get("univers", []) if u.get("id") and u.get("nom") and u.get("valeurs")]
+    if not univers:
+        return [], None, [], {}
+    fiches = {}
+    for u in univers:
+        for v in u["valeurs"]:
+            if v.get("symbole"):
+                f = fiches.setdefault(v["symbole"], {"nom": v.get("nom") or v["symbole"], "secteur": v.get("secteur") or "", "sg": u["nom"], "univers": []})
+                f["univers"].append(u["id"])
+    symboles = list(fiches)
+    with ThreadPoolExecutor(OUVRIERS) as pool:
+        reponses = dict(zip(symboles, pool.map(lambda s: lire_valeur(s, [], jours), symboles)))
+    lignes, rates, points = [], [], {}
+    for s in symboles:
+        f, r = fiches[s], reponses[s]
+        base = {"symbole": s, "nom": f["nom"], "devise": devise_action(s), "groupe": "Actions", "sous_groupe": f["sg"],
+                "secteur": f["secteur"], "univers": f["univers"]}
+        if r:
+            points[s] = r[0]
+        else:
+            rates.append(s)
+        lignes.append(construire_ligne({k: v for k, v in base.items() if v}, r, ancien, limite))
+    bloc = {"source": "Yahoo Finance (différé d'environ 15 minutes, non garanti)",
+            "univers": [{**{k: u[k] for k in ("id", "nom", "indice", "carte", "complet") if u.get(k)},
+                         "valeurs": [{"symbole": v["symbole"], "secteur": v.get("secteur") or ""} for v in u["valeurs"] if v.get("symbole")]} for u in univers]}
+    return lignes, bloc, rates, points
+
+
 # ---------------------------------------------------------------- Message Discord
 
 def nombre(x):
@@ -592,6 +637,17 @@ def main():
         print(f"::warning::Taux souverains sans réponse : {', '.join(rates_fi)}")
     if fi is None and precedent.get("fixed_income"):
         fi = precedent["fixed_income"]  # configuration vide ou illisible : on garde le dernier bloc connu
+    # ---------- equity : valeurs individuelles ----------
+    try:
+        lignes_eq, eq, rates_eq, points_eq = equity(lire("config/actions.json", {}), profondeur, ancien, limite)
+    except Exception as e:  # une erreur ici ne doit pas empêcher la mise à jour du reste du marché
+        print(f"::warning::Equity non rafraîchi ({type(e).__name__} : {e}) : dernières données gardées")
+        lignes_eq = [{**t, "erreur": "non rafraîchi"} for t in precedent.get("tickers", []) if t.get("groupe") == "Actions"]
+        eq, rates_eq, points_eq = precedent.get("actions"), [], {}
+    if rates_eq:
+        print(f"::warning::Actions sans réponse : {', '.join(rates_eq)}")
+    if eq is None and precedent.get("actions"):
+        eq = precedent["actions"]
     courbes = {}
     cu = courbe("États-Unis · emprunts du Trésor", "Trésor américain", MAT_TRESOR, T)
     ce = courbe("Zone euro · emprunts d'État notés AAA", "BCE", [(CLE_BCE + c, l, a) for c, l, a in MAT_BCE], B)
@@ -604,20 +660,24 @@ def main():
     marche = {"derniere_maj": maintenant, "format": 2,
               "source": "Yahoo Finance (différé d'environ 15 minutes, non garanti), CNBC (taux souverains, différés, non garantis), "
                         "Trésor américain, BCE, FRED, Banque d'Angleterre, Banque du Japon, Banque du Canada",
-              "tickers": lignes + lignes_fi, "courbes": courbes}
+              "tickers": lignes + lignes_fi + lignes_eq, "courbes": courbes}
     if fi:
         marche["fixed_income"] = fi
+    if eq:
+        marche["actions"] = eq
     ecrire("data/market.json", marche)
     print(f"market.json : {len(suivis) - len(rates)} valeurs à jour sur {len(suivis)}" + (f" ; sans réponse : {', '.join(rates)}" if rates else "")
-          + f" ; taux souverains : {len(lignes_fi) - len(rates_fi)} sur {len(lignes_fi)}")
+          + f" ; taux souverains : {len(lignes_fi) - len(rates_fi)} sur {len(lignes_fi)} ; actions : {len(lignes_eq) - len(rates_eq)} sur {len(lignes_eq)}")
     if rates:
         print(f"::warning::Valeurs sans réponse : {', '.join(rates)}")
     preparer_message(precedent.get("derniere_maj"), maintenant, lignes, cfg.get("notification") or RESUME_DEFAUT, rates)
 
     # ---------- cartes : data/heatmap.json ----------
     symboles = sorted({v["symbole"] for i in indices for v in i.get("valeurs", [])})
+    a_lire = [s for s in symboles if s not in points_eq]  # les valeurs de la partie Equity viennent d'être lues
     with ThreadPoolExecutor(OUVRIERS) as pool:
-        jour = {s: r[0] for s, r in zip(symboles, pool.map(lambda s: serie(s, 12), symboles)) if r}
+        jour = {s: r[0] for s, r in zip(a_lire, pool.map(lambda s: serie(s, 12), a_lire)) if r}
+    jour.update({s: points_eq[s] for s in symboles if s in points_eq})
     if symboles and not jour:
         print("Aucun constituant n'a répondu : data/heatmap.json est laissé tel quel.", file=sys.stderr)
         return 0

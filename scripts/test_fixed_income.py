@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests hors ligne de la partie fixed income de scripts/update_market.py (aucune requête réseau : les réponses des
+"""Tests hors ligne des parties fixed income et equity de scripts/update_market.py (aucune requête réseau : les réponses des
 sources sont simulées). Lancer : python3 scripts/test_fixed_income.py"""
 import json
 import os
@@ -105,3 +105,30 @@ l = um.construire_ligne(base, ([("2024-01-02", 1.0), ("2026-12-04", 2.0)], None,
 assert l["cours"] == 2.0 and l["cloture_precedente"] == 1.0 and l["source"] == "FRED (Fed de Saint-Louis)", "un seul point récent : on garde les deux derniers"
 assert um.construire_ligne(base, None, {}, "2026-01-01")["erreur"] == "indisponible"
 print("ligne d'une valeur : 2 tests OK")
+
+# ---------- equity : valeurs individuelles ----------
+assert um.devise_action("NVDA") == "USD" and um.devise_action("MC.PA") == "EUR" and um.devise_action("NDA-FI.HE") == "EUR" and um.devise_action("X.L") == ""
+lus = []
+def faux_lire_valeur(s, secours, jours):
+    lus.append(s)
+    if s == "KO.PA":
+        return None
+    return ([("2026-12-03", 10.0), ("2026-12-04", 11.0)], "2026-12-04T17:35+01:00", s)
+um.lire_valeur = faux_lire_valeur
+cfg_eq = {"univers": [
+    {"id": "cac40", "nom": "CAC 40", "indice": "^FCHI", "carte": "cac40", "complet": True, "valeurs": [
+        {"symbole": "MC.PA", "nom": "LVMH", "secteur": "Luxe"}, {"symbole": "KO.PA", "nom": "Absente", "secteur": "Autre"}]},
+    {"id": "es50", "nom": "Euro Stoxx 50", "valeurs": [{"symbole": "MC.PA", "nom": "LVMH", "secteur": "Luxe"}, {"symbole": "SAP.DE", "nom": "SAP", "secteur": "Tech"}]},
+    {"id": "vide", "nom": "Sans valeurs", "valeurs": []}]}
+lignes, bloc, rates, points = um.equity(cfg_eq, LONG, {"KO.PA": {"symbole": "KO.PA", "cours": 5.0}}, "2025-01-01")
+assert sorted(lus) == ["KO.PA", "MC.PA", "SAP.DE"], "une valeur de deux univers n'est lue qu'une fois"
+par = {l["symbole"]: l for l in lignes}
+mc = par["MC.PA"]
+assert mc["univers"] == ["cac40", "es50"] and mc["sous_groupe"] == "CAC 40" and mc["groupe"] == "Actions" and mc["devise"] == "EUR" and mc["secteur"] == "Luxe"
+assert mc["cours"] == 11.0 and mc["variation_pct"] == 10.0 and mc["heure_cours"] == "2026-12-04T17:35+01:00" and "source" not in mc
+assert par["SAP.DE"]["sous_groupe"] == "Euro Stoxx 50" and par["KO.PA"]["erreur"] == "non rafraîchi" and par["KO.PA"]["cours"] == 5.0
+assert rates == ["KO.PA"] and sorted(points) == ["MC.PA", "SAP.DE"]
+assert [u["id"] for u in bloc["univers"]] == ["cac40", "es50"] and bloc["univers"][0]["indice"] == "^FCHI" and bloc["univers"][0]["complet"] is True
+assert bloc["univers"][1]["valeurs"] == [{"symbole": "MC.PA", "secteur": "Luxe"}, {"symbole": "SAP.DE", "secteur": "Tech"}] and "indice" not in bloc["univers"][1]
+assert um.equity({}, LONG, {}, "2025-01-01") == ([], None, [], {})
+print("equity : 9 tests OK")

@@ -431,6 +431,22 @@ table.fi-tab tr.fi-groupe th{text-align:left;padding:12px 0 4px;font:500 11px/1 
 .fi-l>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fi-l b,.fi-l .petit{text-align:right}
 .fi-sep{margin:10px 0 2px;font-size:11.5px;color:var(--doux)}
+/* Equity */
+.eq-univ{gap:6px;margin-bottom:14px}
+.eq-res{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@container (max-width:900px){.eq-res{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container (max-width:520px){.eq-res{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.eq-t{display:flex;flex-direction:column;gap:4px;min-width:0;padding:10px 12px;border:1px solid var(--trait);border-radius:10px;background:var(--fond);font:inherit;color:inherit;text-align:left}
+button.eq-t{cursor:pointer}button.eq-t:hover{border-color:var(--or)}
+.eq-t b{font-size:18px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq-t .petit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq-sec{display:flex;flex-direction:column}
+.eq-s{display:grid;grid-template-columns:minmax(110px,32%) 1fr 72px;grid-template-areas:"n z v" "e e e";align-items:center;gap:2px 10px;padding:7px 2px;border-bottom:1px solid var(--trait);font-size:13.5px}
+.eq-s-nom{grid-area:n;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eq-s .br-zone{grid-area:z}.eq-s>b{grid-area:v;text-align:right}
+.eq-s-ext{grid-area:e;display:flex;flex-wrap:wrap;gap:2px 16px}
+.eq-v{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--encre2);cursor:pointer;text-align:left}
+.eq-v:hover{color:var(--encre);text-decoration:underline}
 /* Fiche d'une valeur */
 dialog.fv[open]{width:min(860px,96vw)}
 .fv-perf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}

@@ -1,0 +1,681 @@
+{
+  "_aide": "Valeurs individuelles de la partie Equity (vue Marché). Source : Yahoo Finance (différé d'environ 15 minutes, non garanti), avec environ un an de clôtures. Un univers : « id », « nom », « indice » (symbole Yahoo de l'indice de référence, suivi dans config/tickers.json), « carte » (carte de marché de config/indices.json montrée dans l'onglet), « complet » (true si la liste est l'indice entier : l'onglet compare alors l'indice à la moyenne de ses valeurs) et « valeurs » (symbole Yahoo, nom, secteur). Compositions vérifiées le 07/12/2026 : CAC 40 (Euronext, révision de décembre 2025, aucun changement en 2026) et Euro Stoxx 50 (STOXX, révision du 21/09/2026). À mettre à jour après chaque révision des indices.",
+  "univers": [
+    {
+      "id": "cac40",
+      "nom": "CAC 40",
+      "indice": "^FCHI",
+      "carte": "cac40",
+      "complet": true,
+      "valeurs": [
+        {
+          "symbole": "AC.PA",
+          "nom": "Accor",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "AI.PA",
+          "nom": "Air Liquide",
+          "secteur": "Matériaux"
+        },
+        {
+          "symbole": "AIR.PA",
+          "nom": "Airbus",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "MT.AS",
+          "nom": "ArcelorMittal",
+          "secteur": "Matériaux"
+        },
+        {
+          "symbole": "CS.PA",
+          "nom": "AXA",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "BNP.PA",
+          "nom": "BNP Paribas",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "EN.PA",
+          "nom": "Bouygues",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "BVI.PA",
+          "nom": "Bureau Veritas",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "CAP.PA",
+          "nom": "Capgemini",
+          "secteur": "Technologie et médias"
+        },
+        {
+          "symbole": "CA.PA",
+          "nom": "Carrefour",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "ACA.PA",
+          "nom": "Crédit Agricole",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "BN.PA",
+          "nom": "Danone",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "DSY.PA",
+          "nom": "Dassault Systèmes",
+          "secteur": "Technologie et médias"
+        },
+        {
+          "symbole": "FGR.PA",
+          "nom": "Eiffage",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "ENGI.PA",
+          "nom": "Engie",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "EL.PA",
+          "nom": "EssilorLuxottica",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "ERF.PA",
+          "nom": "Eurofins",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "ENX.PA",
+          "nom": "Euronext",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "RMS.PA",
+          "nom": "Hermès",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "KER.PA",
+          "nom": "Kering",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "OR.PA",
+          "nom": "L'Oréal",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "LR.PA",
+          "nom": "Legrand",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "MC.PA",
+          "nom": "LVMH",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "ML.PA",
+          "nom": "Michelin",
+          "secteur": "Automobile"
+        },
+        {
+          "symbole": "ORA.PA",
+          "nom": "Orange",
+          "secteur": "Technologie et médias"
+        },
+        {
+          "symbole": "RI.PA",
+          "nom": "Pernod Ricard",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "PUB.PA",
+          "nom": "Publicis",
+          "secteur": "Technologie et médias"
+        },
+        {
+          "symbole": "RNO.PA",
+          "nom": "Renault",
+          "secteur": "Automobile"
+        },
+        {
+          "symbole": "SAF.PA",
+          "nom": "Safran",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "SGO.PA",
+          "nom": "Saint-Gobain",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "SAN.PA",
+          "nom": "Sanofi",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "SU.PA",
+          "nom": "Schneider Electric",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "GLE.PA",
+          "nom": "Société Générale",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "STLAP.PA",
+          "nom": "Stellantis",
+          "secteur": "Automobile"
+        },
+        {
+          "symbole": "STMPA.PA",
+          "nom": "STMicroelectronics",
+          "secteur": "Technologie et médias"
+        },
+        {
+          "symbole": "HO.PA",
+          "nom": "Thales",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "TTE.PA",
+          "nom": "TotalEnergies",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "URW.PA",
+          "nom": "Unibail-Rodamco-Westfield",
+          "secteur": "Immobilier"
+        },
+        {
+          "symbole": "VIE.PA",
+          "nom": "Veolia",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "DG.PA",
+          "nom": "Vinci",
+          "secteur": "Industrie"
+        }
+      ]
+    },
+    {
+      "id": "es50",
+      "nom": "Euro Stoxx 50",
+      "indice": "^STOXX50E",
+      "carte": "zone-euro",
+      "complet": true,
+      "valeurs": [
+        {
+          "symbole": "ADS.DE",
+          "nom": "Adidas",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "ADYEN.AS",
+          "nom": "Adyen",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "AD.AS",
+          "nom": "Ahold Delhaize",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "AI.PA",
+          "nom": "Air Liquide",
+          "secteur": "Matériaux"
+        },
+        {
+          "symbole": "AIR.PA",
+          "nom": "Airbus",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "ALV.DE",
+          "nom": "Allianz",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "ABI.BR",
+          "nom": "AB InBev",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "ARGX.BR",
+          "nom": "argenx",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "ASML.AS",
+          "nom": "ASML",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "CS.PA",
+          "nom": "AXA",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "BAS.DE",
+          "nom": "BASF",
+          "secteur": "Matériaux"
+        },
+        {
+          "symbole": "BAYN.DE",
+          "nom": "Bayer",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "BBVA.MC",
+          "nom": "BBVA",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "SAN.MC",
+          "nom": "Banco Santander",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "BMW.DE",
+          "nom": "BMW",
+          "secteur": "Automobile"
+        },
+        {
+          "symbole": "BNP.PA",
+          "nom": "BNP Paribas",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "BN.PA",
+          "nom": "Danone",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "DBK.DE",
+          "nom": "Deutsche Bank",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "DB1.DE",
+          "nom": "Deutsche Börse",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "DHL.DE",
+          "nom": "DHL Group",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "DTE.DE",
+          "nom": "Deutsche Telekom",
+          "secteur": "Communication"
+        },
+        {
+          "symbole": "ENEL.MI",
+          "nom": "Enel",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "ENGI.PA",
+          "nom": "Engie",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "ENI.MI",
+          "nom": "Eni",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "EL.PA",
+          "nom": "EssilorLuxottica",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "RACE.MI",
+          "nom": "Ferrari",
+          "secteur": "Automobile"
+        },
+        {
+          "symbole": "RMS.PA",
+          "nom": "Hermès",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "IBE.MC",
+          "nom": "Iberdrola",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "ITX.MC",
+          "nom": "Inditex",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "IFX.DE",
+          "nom": "Infineon",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "INGA.AS",
+          "nom": "ING",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "ISP.MI",
+          "nom": "Intesa Sanpaolo",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "OR.PA",
+          "nom": "L'Oréal",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "MC.PA",
+          "nom": "LVMH",
+          "secteur": "Luxe et consommation"
+        },
+        {
+          "symbole": "MBG.DE",
+          "nom": "Mercedes-Benz",
+          "secteur": "Automobile"
+        },
+        {
+          "symbole": "MUV2.DE",
+          "nom": "Munich Re",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "NOKIA.HE",
+          "nom": "Nokia",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "NDA-FI.HE",
+          "nom": "Nordea",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "PRX.AS",
+          "nom": "Prosus",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "RHM.DE",
+          "nom": "Rheinmetall",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "SAF.PA",
+          "nom": "Safran",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "SGO.PA",
+          "nom": "Saint-Gobain",
+          "secteur": "Matériaux"
+        },
+        {
+          "symbole": "SAN.PA",
+          "nom": "Sanofi",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "SAP.DE",
+          "nom": "SAP",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "SU.PA",
+          "nom": "Schneider Electric",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "SIE.DE",
+          "nom": "Siemens",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "ENR.DE",
+          "nom": "Siemens Energy",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "TTE.PA",
+          "nom": "TotalEnergies",
+          "secteur": "Énergie et services collectifs"
+        },
+        {
+          "symbole": "DG.PA",
+          "nom": "Vinci",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "UCG.MI",
+          "nom": "UniCredit",
+          "secteur": "Finance"
+        }
+      ]
+    },
+    {
+      "id": "us",
+      "nom": "Grandes valeurs US",
+      "indice": "^GSPC",
+      "carte": "sp500",
+      "valeurs": [
+        {
+          "symbole": "NVDA",
+          "nom": "Nvidia",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "AAPL",
+          "nom": "Apple",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "MSFT",
+          "nom": "Microsoft",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "GOOGL",
+          "nom": "Alphabet",
+          "secteur": "Communication"
+        },
+        {
+          "symbole": "AMZN",
+          "nom": "Amazon",
+          "secteur": "Consommation cyclique"
+        },
+        {
+          "symbole": "META",
+          "nom": "Meta",
+          "secteur": "Communication"
+        },
+        {
+          "symbole": "AVGO",
+          "nom": "Broadcom",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "TSLA",
+          "nom": "Tesla",
+          "secteur": "Consommation cyclique"
+        },
+        {
+          "symbole": "BRK-B",
+          "nom": "Berkshire Hathaway",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "JPM",
+          "nom": "JPMorgan",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "LLY",
+          "nom": "Eli Lilly",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "V",
+          "nom": "Visa",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "NFLX",
+          "nom": "Netflix",
+          "secteur": "Communication"
+        },
+        {
+          "symbole": "MA",
+          "nom": "Mastercard",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "WMT",
+          "nom": "Walmart",
+          "secteur": "Consommation de base"
+        },
+        {
+          "symbole": "XOM",
+          "nom": "ExxonMobil",
+          "secteur": "Énergie"
+        },
+        {
+          "symbole": "ORCL",
+          "nom": "Oracle",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "JNJ",
+          "nom": "Johnson & Johnson",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "COST",
+          "nom": "Costco",
+          "secteur": "Consommation de base"
+        },
+        {
+          "symbole": "HD",
+          "nom": "Home Depot",
+          "secteur": "Consommation cyclique"
+        },
+        {
+          "symbole": "ABBV",
+          "nom": "AbbVie",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "PG",
+          "nom": "Procter & Gamble",
+          "secteur": "Consommation de base"
+        },
+        {
+          "symbole": "PLTR",
+          "nom": "Palantir",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "AMD",
+          "nom": "AMD",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "BAC",
+          "nom": "Bank of America",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "UNH",
+          "nom": "UnitedHealth",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "CSCO",
+          "nom": "Cisco",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "IBM",
+          "nom": "IBM",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "CRM",
+          "nom": "Salesforce",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "WFC",
+          "nom": "Wells Fargo",
+          "secteur": "Finance"
+        },
+        {
+          "symbole": "MRK",
+          "nom": "Merck",
+          "secteur": "Santé"
+        },
+        {
+          "symbole": "GE",
+          "nom": "GE Aerospace",
+          "secteur": "Industrie"
+        },
+        {
+          "symbole": "KO",
+          "nom": "Coca-Cola",
+          "secteur": "Consommation de base"
+        },
+        {
+          "symbole": "CVX",
+          "nom": "Chevron",
+          "secteur": "Énergie"
+        },
+        {
+          "symbole": "MU",
+          "nom": "Micron",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "ADBE",
+          "nom": "Adobe",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "QCOM",
+          "nom": "Qualcomm",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "TXN",
+          "nom": "Texas Instruments",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "NOW",
+          "nom": "ServiceNow",
+          "secteur": "Technologie"
+        },
+        {
+          "symbole": "DIS",
+          "nom": "Disney",
+          "secteur": "Communication"
+        }
+      ]
+    }
+  ]
+}
