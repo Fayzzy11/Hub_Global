@@ -447,6 +447,36 @@ button.eq-t{cursor:pointer}button.eq-t:hover{border-color:var(--or)}
 .eq-s-ext{grid-area:e;display:flex;flex-wrap:wrap;gap:2px 16px}
 .eq-v{border:0;background:none;padding:0;font:inherit;font-size:12px;color:var(--encre2);cursor:pointer;text-align:left}
 .eq-v:hover{color:var(--encre);text-decoration:underline}
+/* Réseau : annuaire et fiche contact */
+.r-onglets{margin:0 0 18px}
+.an-barre{gap:10px;margin-bottom:10px}.an-q{flex:1;min-width:220px;max-width:520px}
+.an-filtres{margin-bottom:14px;max-width:100%;overflow-x:auto}.an-filtres button{white-space:nowrap}
+.an-titre{margin-bottom:8px}
+.an-liste{display:flex;flex-direction:column;border-top:1px solid var(--trait)}
+.an-l{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:9px 4px;border:0;border-bottom:1px solid var(--trait);background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.an-l:hover{background:color-mix(in srgb,var(--or) 7%,transparent)}
+.an-av{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--or-doux);color:var(--encre);font:600 13px/1 var(--mono);flex:none}
+.an-t{display:flex;flex-direction:column;min-width:0}.an-t b,.an-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.an-t span{font-size:13px;color:var(--encre2)}
+.an-m{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.puce.an-li{color:var(--doux)}
+.an-plus{margin-top:14px}
+#dlg.cf-dlg{width:min(980px,96vw)}
+.cf-tete{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:14px}
+.cf-av{width:54px;height:54px;font-size:17px}.cf-id{flex:1;min-width:200px}.cf-id h2{margin:4px 0}
+.cf-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.cf-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:760px){.cf-grille{grid-template-columns:minmax(0,1fr)}}
+.cf-bloc{border:1px solid var(--trait);border-radius:10px;padding:12px 14px;margin-top:14px;min-width:0}.cf-grille .cf-bloc{margin-top:0}
+.cf-bloc h3{font-size:16px;margin-bottom:6px}
+.cf-sous{font:500 11px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--doux);margin:12px 0 4px}
+.cf-liste{margin:0;padding-left:18px;font-size:14px;line-height:1.55}
+.cf-src{font:500 10px/1 var(--mono);text-transform:uppercase;color:var(--or);border:1px solid var(--or);border-radius:4px;padding:1px 4px;margin-left:4px}
+.cf-notes{white-space:pre-wrap;font-size:14px;color:var(--encre2)}
+.cf-dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;font-size:14px;margin:0}.cf-dl dt{color:var(--doux)}.cf-dl dd{margin:0}
+.cf-histo{list-style:none;margin:0;padding:0}
+.cf-histo li{display:grid;grid-template-columns:110px auto minmax(0,1fr);gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--trait);font-size:14px}
+@media (max-width:620px){.cf-histo li{grid-template-columns:minmax(0,1fr) auto}.cf-histo .cf-txt{grid-column:1/-1}}
+.cf-date{font-size:12.5px;color:var(--doux)}
+.cf-ajout{margin-top:10px;cursor:pointer}
 /* Fiche d'une valeur */
 dialog.fv[open]{width:min(860px,96vw)}
 .fv-perf{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}

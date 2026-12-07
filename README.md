@@ -47,6 +47,7 @@ Tableau de bord personnel sous forme d'application installable : accueil du jour
 - Accueil : une carte compacte montre les actions du jour, cochables, avec un bouton Claude qui ouvre la discussion networking du jour. Sur téléphone, la carte est repliée : touche-la pour la déplier.
 - Vue Réseau : le détail de chaque action, les messages prêts à copier-coller (bouton Copier), les compteurs, les jours précédents et l'accès aux documents du tracker (`documents/networking/`).
 - Ce que tu coches ou modifies dans l'app est gardé et repris par Claude au passage suivant (journal des modifications) ; la page Checklist réseau et le tracker du projet Claude restent la référence.
+- **Annuaire** (Réseau > Annuaire) : tous les contacts, ceux du tracker et les relations LinkedIn, une fiche par personne, avec recherche (nom, entreprise, poste, école, certification), filtres (suivis, vivier, LinkedIn seulement) et tris. La fiche montre le parcours (poste actuel, postes précédents, école, certifications : remplis par la checklist du matin quand l'information apparaît, complétables dans la fiche), le suivi, l'historique (actions de toutes les checklists, événements et messages LinkedIn) et les calls (notes de call, transcripts à déposer dans la fiche : texte, Markdown, VTT ou PDF, rangés dans `documents/networking/calls/<contact>/` du dépôt privé). Tes ajouts sont dans `data/annuaire.json` du dépôt privé, séparés de ce qu'écrit Claude.
 - Le script `scripts/hub_sync.py` du dépôt privé fait la conversion (tracker vers `networking.json` et documents).
 
 ## Calendrier
