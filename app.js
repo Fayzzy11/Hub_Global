@@ -586,6 +586,7 @@ function rendreNav() {
 }
 function aller(id) {
   if (!VUES.some(v => v.id === id)) id = "accueil";
+  if (id === "reseau" && S.vue !== "reseau") RESEAU.onglet = "suivi"; // en arrivant dans Réseau : la checklist du jour d'abord
   S.vue = id; fermerFiche();
   $$(".vue").forEach(v => v.classList.toggle("active", v.id === "v-" + id));
   rendreNav(); RENDU[id]?.(); univActif(id === "univers");
@@ -3014,10 +3015,11 @@ function blocJour() {
    événements) et data/annuaire.json (tes ajouts, écrits seulement par l'app). Transcripts : fichiers du dépôt
    privé sous documents/networking/calls/<contact>/. */
 const AN = { q: "", filtre: "tous", tri: "nom", n: 100 };
+const RESEAU = { onglet: "suivi" }; // pas gardé : on revient sur Suivi (checklist et boutons Copier) à chaque entrée dans Réseau
 const DOSSIER_CALLS = "documents/networking/calls";
 const annuaire = () => D.annuaire ??= { version: 1, fiches: {} };
-const ongletsReseau = () => `<div class="seg r-onglets" role="group" aria-label="Affichage du réseau">${[["suivi", "Suivi"], ["annuaire", "Annuaire"]].map(([k, l]) => `<button aria-pressed="${(R.reseauOnglet === "annuaire" ? "annuaire" : "suivi") === k}" data-act="rOnglet" data-o="${k}">${l}</button>`).join("")}</div>`;
-ACT.rOnglet = d => { R.reseauOnglet = d.o; sauverReglages(); RENDU.reseau(); };
+const ongletsReseau = () => `<div class="seg r-onglets" role="group" aria-label="Affichage du réseau">${[["suivi", "Suivi"], ["annuaire", "Annuaire"]].map(([k, l]) => `<button aria-pressed="${(RESEAU.onglet === "annuaire" ? "annuaire" : "suivi") === k}" data-act="rOnglet" data-o="${k}">${l}</button>`).join("")}</div>`;
+ACT.rOnglet = d => { RESEAU.onglet = d.o === "annuaire" ? "annuaire" : "suivi"; RENDU.reseau(); };
 const initiales = n => String(n || "?").replace(/,.*$/, "").split(/\s+/).filter(Boolean).slice(0, 2).map(m => m[0]).join("").toUpperCase();
 function personnes() {
   const Li = D.linkedin?.contacts && typeof D.linkedin.contacts === "object" ? D.linkedin.contacts : {}, A = annuaire().fiches || {};
@@ -3158,7 +3160,7 @@ function blocLinkedin(c) {
     ${E.length ? `<ul class="petit li-ev">${E.map(e => `<li><span class="doux">${esc(fDate(String(e.date).slice(0, 10)))}</span> · ${esc(LI_TYPES[e.type] || e.type)}${e.resume ? " : " + esc(e.resume) : ""} ${lien(e.lien, "↗")}</li>`).join("")}</ul>` : ""}</div>`;
 }
 RENDU.reseau = () => {
-  if (R.reseauOnglet === "annuaire") return rendreAnnuaire();
+  if (RESEAU.onglet === "annuaire") return rendreAnnuaire();
   const C = contacts(), Mo = tab(D.networking?.modeles), v = $("#v-reseau"), rel = relances(), ST = statuts();
   const motsN = jetons(filtreN.q), liste = C.filter(c => (!filtreN.statut || c.statut === filtreN.statut) && motsN.every(m => norm([c.nom, c.entreprise, c.poste, c.ville, c.notes].join(" ")).includes(m)));
   const vue = filtreN.tout ? liste : liste.slice(0, MAX_LIGNES), nbJ = tab(D.networking?.journal).length;
