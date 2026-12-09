@@ -473,12 +473,12 @@ async function ouvrirDoc(chemin) {
   let obs = null, attente = null;
   const fermer = () => dlg.close();
   $("#d_fermer").onclick = fermer;
-  dlg.onclose = () => { Z.fin = true; obs?.disconnect(); Z.taches.forEach(t => t.cancel?.()); Z.doc?.destroy(); URL.revokeObjectURL(url); dlg.classList.remove("grand", "visu-dlg"); removeEventListener("keydown", clavier); dlg.onclose = null; };
+  dlg.onclose = () => { Z.fin = true; obs?.disconnect(); Z.taches.forEach(t => t.cancel?.()); Z.doc?.destroy(); URL.revokeObjectURL(url); dlg.classList.remove("grand", "visu-dlg"); removeEventListener("keydown", clavier); removeEventListener("mouseup", finSelection); dlg.onclose = null; };
   // Mise en page : chaque page a la taille « ajustée à la largeur » × zoom
   const disposer = () => {
     pc.textContent = Math.round(Z.z * 100) + " %";
     if (Z.texte) { Z.texte.style.fontSize = (14 * Z.z).toFixed(1) + "px"; return; }
-    Z.items.forEach(it => { const s = Z.base * Z.z; it.el.style.width = (it.w * s).toFixed(1) + "px"; it.el.style.height = (it.h * s).toFixed(1) + "px"; });
+    Z.items.forEach(it => { const s = Z.base * Z.z; it.el.style.width = (it.w * s).toFixed(1) + "px"; it.el.style.height = (it.h * s).toFixed(1) + "px"; it.el.style.setProperty("--scale-factor", s); });
   };
   const zoomer = (nz, ancre) => {
     nz = Math.min(4, Math.max(.5, nz)); if (Math.abs(nz - Z.z) < .001) return;
@@ -491,6 +491,10 @@ async function ouvrirDoc(chemin) {
   $(".visu-zoom", dlg).onclick = ev => { const b = ev.target.closest("[data-z]"); if (b) pas(+b.dataset.z); };
   const clavier = ev => { if (!dlg.open || ev.target.matches?.("input,textarea")) return; if (ev.key === "+" || ev.key === "=") { ev.preventDefault(); pas(1); } else if (ev.key === "-") { ev.preventDefault(); pas(-1); } else if (ev.key === "0") { ev.preventDefault(); pas(0); } };
   addEventListener("keydown", clavier);
+  // Pendant une sélection à la souris, le calque entier reste sous le pointeur (comme la visionneuse de pdf.js)
+  const finSelection = () => pages.querySelectorAll(".textLayer.selecting").forEach(x => x.classList.remove("selecting"));
+  pages.addEventListener("mousedown", ev => ev.target.closest?.(".textLayer")?.classList.add("selecting"));
+  addEventListener("mouseup", finSelection);
   zone.addEventListener("wheel", ev => { if (!ev.ctrlKey && !ev.metaKey) return; ev.preventDefault(); const r = zone.getBoundingClientRect(); zoomer(Z.z * Math.exp(-ev.deltaY / 300), { x: ev.clientX - r.left, y: ev.clientY - r.top }); }, { passive: false });
   // Pincement à deux doigts (téléphone, tablette)
   let pince = null;
@@ -506,12 +510,21 @@ async function ouvrirDoc(chemin) {
     let dpr = Math.min(devicePixelRatio || 1, 2.5); const aire = it.w * it.h * s * s; if (aire * dpr * dpr > 1.4e7) dpr = Math.max(.6, Math.sqrt(1.4e7 / aire));
     const vp = it.page.getViewport({ scale: s * dpr }), c = document.createElement("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
     const t = it.page.render({ canvasContext: c.getContext("2d"), viewport: vp }); Z.taches.add(t); it.rendu = s;
-    try { await t.promise; if (!Z.fin && it.rendu === s) it.el.replaceChildren(c); } catch {} finally { Z.taches.delete(t); }
+    try { await t.promise; if (!Z.fin && it.rendu === s) { const avant = it.el.querySelector("canvas"); avant ? avant.replaceWith(c) : it.el.prepend(c); ecrire(it); } } catch {} finally { Z.taches.delete(t); }
+  };
+  // Texte du PDF posé en calque invisible sur la page : on peut le sélectionner et le copier. Construit une fois à
+  // l'échelle 1, il suit le zoom par --scale-factor ; jamais traduit (translate="no").
+  const ecrire = async it => {
+    if (it.calque || Z.fin || !it.page) return;
+    const d = document.createElement("div"); d.className = "textLayer"; d.setAttribute("translate", "no"); it.calque = d; it.el.append(d);
+    try { const tl = new Z.lib.TextLayer({ textContentSource: it.page.streamTextContent(), container: d, viewport: it.page.getViewport({ scale: 1 }) }); Z.taches.add(tl); try { await tl.render(); } finally { Z.taches.delete(tl); }
+      const fin = document.createElement("div"); fin.className = "endOfContent"; d.append(fin); } // évite que la sélection saute en fin de page (Chrome)
+    catch { if (it.calque === d) { d.remove(); it.calque = null; } }
   };
   const rendreVisibles = () => Z.items.filter(it => it.vu).forEach(rendre);
   try {
     if (type === "application/pdf") {
-      const lib = await chargerPdfJs(); Z.doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false }).promise; if (Z.fin) return;
+      const lib = Z.lib = await chargerPdfJs(); Z.doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), isEvalSupported: false }).promise; if (Z.fin) return;
       const p1 = (await Z.doc.getPage(1)).getViewport({ scale: 1 });
       Z.base = Math.min((zone.clientWidth - 24) / p1.width, petitEcran() ? 4 : 1.6);
       pages.innerHTML = "";
@@ -519,7 +532,7 @@ async function ouvrirDoc(chemin) {
       disposer();
       obs = new IntersectionObserver(E => E.forEach(en => { const it = Z.items.find(x => x.el === en.target); it.vu = en.isIntersecting;
         if (it.vu) (it.page ? Promise.resolve(it.page) : Z.doc.getPage(it.i).then(p => { it.page = p; const v = p.getViewport({ scale: 1 }); if (Math.abs(v.width - it.w) > 1 || Math.abs(v.height - it.h) > 1) { it.w = v.width; it.h = v.height; disposer(); } return p; })).then(() => rendre(it)).catch(() => {});
-        else if (it.rendu) { it.rendu = 0; it.el.replaceChildren(); } // page loin de l'écran : on libère sa mémoire
+        else if (it.rendu) { it.rendu = 0; it.calque = null; it.el.replaceChildren(); } // page loin de l'écran : on libère sa mémoire
       }), { root: zone, rootMargin: "900px 0px" });
       Z.items.forEach(it => obs.observe(it.el));
     } else if (type.startsWith("image")) {
