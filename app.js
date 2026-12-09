@@ -469,16 +469,21 @@ async function ouvrirDoc(chemin) {
       <span class="rang visu-actions"><a class="btn mini" href="${url}" download="${esc(nom)}">Télécharger</a><button class="btn mini plein" id="d_fermer">Fermer</button></span></div>
     <div class="visu" tabindex="0"><div class="visu-pages"><p class="doux" style="padding:24px">Chargement…</p></div></div>`;
   const zone = $(".visu", dlg), pages = $(".visu-pages", dlg), pc = $(".visu-pc", dlg);
-  const Z = { z: 1, base: 1, items: [], doc: null, taches: new Set(), fin: false };
+  const Z = { z: 1, base: 1, items: [], doc: null, taches: new Set(), fin: false, souris: matchMedia("(pointer: fine)").matches };
+  if (Z.souris) zone.classList.add("visu-souris");
   let obs = null, attente = null;
   const fermer = () => dlg.close();
   $("#d_fermer").onclick = fermer;
-  dlg.onclose = () => { Z.fin = true; obs?.disconnect(); Z.taches.forEach(t => t.cancel?.()); Z.doc?.destroy(); URL.revokeObjectURL(url); dlg.classList.remove("grand", "visu-dlg"); removeEventListener("keydown", clavier); removeEventListener("mouseup", finSelection); dlg.onclose = null; };
-  // Mise en page : chaque page a la taille « ajustée à la largeur » × zoom
+  dlg.onclose = () => { Z.fin = true; cancelAnimationFrame(Z.raf); obs?.disconnect(); Z.taches.forEach(t => t.cancel?.()); Z.doc?.destroy(); URL.revokeObjectURL(url); dlg.classList.remove("grand", "visu-dlg"); removeEventListener("keydown", clavier); removeEventListener("mouseup", finSelection); document.removeEventListener("selectionchange", surligner); dlg.onclose = null; };
+  // Mise en page : chaque page a la taille « ajustée à la largeur » × zoom, arrondie pour tomber sur des pixels entiers
+  // de l'écran (PAS : 1 sur un écran Retina, 4 pour un affichage à 125 %), sinon l'image de la page est adoucie
+  const PAS = (d => { for (let q = 1; q <= 8; q++) if (Math.abs(d * q - Math.round(d * q)) < .01) return q; return 1; })(devicePixelRatio || 1);
   const disposer = () => {
     pc.textContent = Math.round(Z.z * 100) + " %";
     if (Z.texte) { Z.texte.style.fontSize = (14 * Z.z).toFixed(1) + "px"; return; }
-    Z.items.forEach(it => { const s = Z.base * Z.z; it.el.style.width = (it.w * s).toFixed(1) + "px"; it.el.style.height = (it.h * s).toFixed(1) + "px"; it.el.style.setProperty("--scale-factor", s); });
+    Z.items.forEach(it => { const W = Math.max(PAS, Math.round(it.w * Z.base * Z.z / PAS) * PAS), H = Math.max(PAS, Math.round(it.h * W / it.w / PAS) * PAS);
+      it.W = W; it.H = H; it.el.style.width = W + "px"; it.el.style.height = H + "px"; it.el.style.setProperty("--scale-factor", (W + .001) / it.w); });
+    surligner();
   };
   const zoomer = (nz, ancre) => {
     nz = Math.min(4, Math.max(.5, nz)); if (Math.abs(nz - Z.z) < .001) return;
@@ -506,11 +511,12 @@ async function ouvrirDoc(chemin) {
   // Rendu des pages visibles, à la définition de l'écran (limitée pour ménager la mémoire du téléphone)
   const rendre = async it => {
     if (Z.fin || !it.page) return;
-    const s = Z.base * Z.z; if (it.rendu === s) return;
-    let dpr = Math.min(devicePixelRatio || 1, 2.5); const aire = it.w * it.h * s * s; if (aire * dpr * dpr > 1.4e7) dpr = Math.max(.6, Math.sqrt(1.4e7 / aire));
-    const vp = it.page.getViewport({ scale: s * dpr }), c = document.createElement("canvas"); c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-    const t = it.page.render({ canvasContext: c.getContext("2d"), viewport: vp }); Z.taches.add(t); it.rendu = s;
-    try { await t.promise; if (!Z.fin && it.rendu === s) { const avant = it.el.querySelector("canvas"); avant ? avant.replaceWith(c) : it.el.prepend(c); ecrire(it); } } catch {} finally { Z.taches.delete(t); }
+    const W = it.W, H = it.H; if (it.rendu === W) return;
+    // Un pixel de l'image pour un pixel de l'écran (net), dans la limite de 14 millions de pixels par page (mémoire du téléphone)
+    let dpr = devicePixelRatio || 1; if (W * H * dpr * dpr > 1.4e7) dpr = Math.max(.6, Math.sqrt(1.4e7 / (W * H)));
+    const cw = Math.round(W * dpr), ch = Math.round(H * dpr), vp = it.page.getViewport({ scale: cw / it.w }), c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    const t = it.page.render({ canvasContext: c.getContext("2d"), viewport: vp }); Z.taches.add(t); it.rendu = W;
+    try { await t.promise; if (!Z.fin && it.rendu === W) { const avant = it.el.querySelector("canvas"); avant ? avant.replaceWith(c) : it.el.prepend(c); ecrire(it); } } catch {} finally { Z.taches.delete(t); }
   };
   // Texte du PDF posé en calque invisible sur la page : on peut le sélectionner et le copier. Construit une fois à
   // l'échelle 1, il suit le zoom par --scale-factor ; jamais traduit (translate="no").
@@ -521,6 +527,34 @@ async function ouvrirDoc(chemin) {
       const fin = document.createElement("div"); fin.className = "endOfContent"; d.append(fin); } // évite que la sélection saute en fin de page (Chrome)
     catch { if (it.calque === d) { d.remove(); it.calque = null; } }
   };
+  // Sélection à la souris : le calque découpe le texte en milliers de morceaux qui se chevauchent ou laissent des trous ;
+  // leur surlignage natif est masqué (CSS .visu-souris) et remplacé par une bande régulière par ligne sélectionnée.
+  const surligner = () => {
+    if (!Z.souris || Z.fin) return; cancelAnimationFrame(Z.raf);
+    Z.raf = requestAnimationFrame(() => {
+      Z.items.forEach(it => it.surl?.replaceChildren());
+      const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed) return;
+      const rg = sel.getRangeAt(0);
+      Z.items.forEach(it => {
+        if (!it.calque?.isConnected || !rg.intersectsNode(it.calque)) return;
+        const P = it.el.getBoundingClientRect(), L = [];
+        it.calque.querySelectorAll("span").forEach(sp => {
+          const n = sp.firstChild; if (!n || n.nodeType !== 3 || !rg.intersectsNode(n)) return;
+          const r = document.createRange(); r.selectNodeContents(n);
+          if (n === rg.startContainer) r.setStart(n, rg.startOffset);
+          if (n === rg.endContainer) r.setEnd(n, rg.endOffset);
+          const b = r.getBoundingClientRect(); if (b.width < .5 || b.height < .5) return;
+          const m = (b.top + b.bottom) / 2, l = L.find(x => m > x.t && m < x.b && b.left - x.r < 2 * (x.b - x.t) && x.l - b.right < 2 * (x.b - x.t));
+          if (l) { l.t = Math.min(l.t, b.top); l.b = Math.max(l.b, b.bottom); l.l = Math.min(l.l, b.left); l.r = Math.max(l.r, b.right); }
+          else L.push({ t: b.top, b: b.bottom, l: b.left, r: b.right });
+        });
+        if (!L.length) return;
+        if (!it.surl) { it.surl = document.createElement("div"); it.surl.className = "visu-surl"; it.calque.before(it.surl); }
+        it.surl.replaceChildren(...L.map(x => { const i = document.createElement("i"); i.style.cssText = `left:${x.l - P.left}px;top:${x.t - P.top}px;width:${x.r - x.l}px;height:${x.b - x.t}px`; return i; }));
+      });
+    });
+  };
+  document.addEventListener("selectionchange", surligner);
   const rendreVisibles = () => Z.items.filter(it => it.vu).forEach(rendre);
   try {
     if (type === "application/pdf") {
@@ -532,7 +566,7 @@ async function ouvrirDoc(chemin) {
       disposer();
       obs = new IntersectionObserver(E => E.forEach(en => { const it = Z.items.find(x => x.el === en.target); it.vu = en.isIntersecting;
         if (it.vu) (it.page ? Promise.resolve(it.page) : Z.doc.getPage(it.i).then(p => { it.page = p; const v = p.getViewport({ scale: 1 }); if (Math.abs(v.width - it.w) > 1 || Math.abs(v.height - it.h) > 1) { it.w = v.width; it.h = v.height; disposer(); } return p; })).then(() => rendre(it)).catch(() => {});
-        else if (it.rendu) { it.rendu = 0; it.calque = null; it.el.replaceChildren(); } // page loin de l'écran : on libère sa mémoire
+        else if (it.rendu) { it.rendu = 0; it.calque = it.surl = null; it.el.replaceChildren(); } // page loin de l'écran : on libère sa mémoire
       }), { root: zone, rootMargin: "900px 0px" });
       Z.items.forEach(it => obs.observe(it.el));
     } else if (type.startsWith("image")) {

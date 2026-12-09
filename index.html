@@ -311,6 +311,13 @@ dialog.visu-dlg[open]{width:min(1200px,98vw);height:96dvh;padding:10px 12px 12px
 .textLayer br::selection{background:transparent}
 .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:0;cursor:default;user-select:none}
 .textLayer.selecting .endOfContent{top:0}
+/* Surlignage régulier : à la souris, une bande par ligne (.visu-surl) remplace celui des morceaux du calque ;
+   au doigt, le calque est rendu translucide d'un bloc pour que les morceaux qui se chevauchent ne foncent pas */
+.visu-souris .textLayer ::selection{background:transparent}
+.visu-surl{position:absolute;inset:0;pointer-events:none;opacity:.3;z-index:0}
+.visu-surl i{position:absolute;background:#1660e8;border-radius:1px}
+.visu:not(.visu-souris) .textLayer{opacity:.3}
+.visu:not(.visu-souris) .textLayer span::selection{background:#1660e8}
 .visu-page canvas,dialog.grand .visu-page img{display:block;width:100%;height:100%;border:0;border-radius:0;flex:none;min-height:0}
 .visu-img{background:transparent;box-shadow:none}
 .visu-texte{margin:0 auto;white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 var(--mono);color:var(--encre);background:var(--papier);padding:16px;border-radius:6px;max-width:900px}
