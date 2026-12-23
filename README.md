@@ -30,10 +30,37 @@ Tableau de bord personnel sous forme d'application installable : accueil du jour
 5. **Connecter l'application** : Réglages > Dépôt privé, coller le jeton, choisir un code de protection. Sur un dépôt neuf, l'assistant de bienvenue crée le profil.
 6. **Installer** : bouton « Installer » du navigateur (PC, Android) ou Partager > « Sur l'écran d'accueil » (iPhone).
 
-## Accueil et téléphone
+## L'interface
 
-- **Accueil** : ce qui compte aujourd'hui, en cartes (agenda du jour et de demain, networking du jour ou relances, six repères de marché, échéances et examens, dernier brief, patrimoine), des accès rapides à toutes les vues et les projets en réseau 2D (touche un projet pour sa fiche, le centre pour l'agent).
-- **Sur téléphone** : barre d'onglets en bas (4 onglets au choix dans Réglages > Barre du téléphone, le reste dans « Plus »), fenêtres qui montent du bas, boutons d'au moins 40 px, champs en 16 px (pas de zoom automatique sur iPhone). L'univers s'ouvre en réseau 2D ; la 3D reste à un bouton.
+- **Une seule app, sur iPhone et sur ordinateur** : mêmes écrans, mêmes données. Sur téléphone, cinq boutons en bas (Accueil, Calendrier, « + », Marché, Tout) et des feuilles qui montent du bas ; sur ordinateur, une barre à gauche et des panneaux à droite.
+- **Accueil** : la prochaine chose à faire, puis les suivantes, les offres du matin, ce qui arrive, et des blocs de marché au choix (« Choisir mes blocs »).
+- **« + »** : écris une phrase (« Déjeuner jeudi 12h30 »), l'app en fait un rendez-vous ; elle sait aussi ajouter une note, un contact ou un PDF.
+- **Tout** mène aux autres écrans : Briefs, Réseau, Offres, Patrimoine, Documents, Mes sites, Réglages. **Chercher** cherche partout à la fois.
+- **Ouverture** : l'app s'ouvre avec la copie chiffrée de l'appareil, puis se met à jour toute seule. Ce que tu saisis pendant ce temps est gardé.
+- **Vues d'avant** : Univers, Agent et Cours gardent leur affichage d'origine, dans une page de la nouvelle interface. L'ancien affichage complet reste disponible avec `?ancien` à la fin de l'adresse ; il prend aussi la place si la nouvelle interface ne démarre pas.
+
+### Ce que chaque écran sait faire
+
+- **Calendrier** : semaine en blocs, jour et mois. On glisse un bloc pour le déplacer ; une répétition se modifie pour une séance, les suivantes ou toutes ; les jours fériés français sont calculés. Dates couvertes : environ six mois en arrière et un an en avant.
+- **Avant un appel** : la fiche rassemble le parcours de la personne, sa société (et son cours si elle est cotée), tes notes, tes questions et les derniers échanges. Elle s'ouvre depuis le contact ou depuis l'événement qui porte son nom.
+- **Réseau** : les actions du jour écrites par Claude, les messages prêts à copier, les relances à venir, et l'annuaire de A à Z avec recherche. Chaque geste ajoute une ligne au journal que Claude relit.
+- **Offres** : rangées par importance et par couleur de métier, triées une par une (glisser à gauche pour écarter, à droite pour garder), avec les contacts dans la même société. « Actualiser » relit la liste, « Lancer le robot » demande un passage.
+- **Marché** : un onglet par classe d'actifs, une recherche, « Mes valeurs » (étoiles) et les blocs choisis pour l'Accueil.
+- **Briefs** : bibliothèque par mois, recherche dans les articles (un mot français trouve aussi son équivalent anglais), lecture en pages ou en texte, reprise où tu en étais. L'app prépare elle-même l'index des articles (`data/briefs-articles.json`), un PDF à la fois.
+- **Documents** : dossiers du dépôt privé, ajout, déplacement, nouveau nom, suppression avec « Annuler ». Le dossier « À trier » se range document par document, avec des dossiers proposés d'après le nom.
+- **Patrimoine** : synthèse, budget, comptes et placements, même coffre chiffré qu'avant. Une saisie est d'abord gardée chiffrée sur l'appareil, puis envoyée.
+
+### Où est le code
+
+```
+interface/ui/NN-*.js      les écrans (dans l'ordre des numéros), enfermés dans un Shadow DOM : rien ne déborde sur le reste
+interface/pont/NN-*.js    le pont avec les données : ce que chaque écran lit, et comment chaque geste s'enregistre
+interface/style/*.css     les styles
+interface.js              le fichier servi, fabriqué par la commande ci-dessous (ne pas le modifier à la main)
+app.js                    connexion, chiffrement, synchronisation et vues d'avant
+```
+
+Après une modification dans `interface/` : `python3 scripts/assembler.py`, puis augmenter le même numéro dans `sw.js` (`V`) et dans `index.html` (`?v=…`).
 
 ## Univers 3D : le réseau de neurones
 
@@ -106,6 +133,8 @@ Les cours sont différés et non garantis. Les fichiers livrés au départ sont 
 - La vue **Mes sites** montre en grand les fiches de type « site » : logo, adresse, boutons « Ouvrir le site », « Code source » et « Voir la fiche ». Un site s'ajoute avec « Ajouter un site » (fiche de type « site ») ; liens et logo se modifient dans la fiche.
 - Le profil (`data/profil.json`) peut masquer des vues sur tous les appareils : `"vues_masquees": ["cours"]`. C'est appliqué une fois par appareil (on peut réafficher la vue dans Réglages › Vues) ; dans la barre du téléphone, la vue masquée laisse sa place à « Mes sites ».
 
+- **Image du site** : si le logo est `assets/logos/<nom>.png`, l'app cherche une capture `assets/logos/<nom>-apercu.jpg` (1080 × 675) à côté. Sans elle, le logo ou l'initiale s'affiche. Ces images sont publiques : seulement pour des sites en ligne.
+
 ## Offres d'emploi (bot de veille)
 
 - L'onglet **Offres** lit en direct les offres trouvées par un bot de veille (son dépôt GitHub, indiqué dans le profil ou dans une fiche de type « bot », fichier `data/jobs.json`) : filtres ville, contrat, fonction, recherche, nouvelles depuis ta dernière visite, contacts du carnet réseau dans la même société.
@@ -116,7 +145,7 @@ Les cours sont différés et non garantis. Les fichiers livrés au départ sont 
 ## Langue
 
 - Réglages › Apparence › **Langue de l'application** : français, anglais, italien ou chinois simplifié. L'interface, les dates et les nombres suivent ; tes données (titres, notes, contacts, offres) restent telles quelles.
-- L'app est écrite en français ; dans une autre langue, chaque texte affiché est remplacé au vol d'après un dictionnaire, des modèles avec nombres, quelques motifs et des sens selon la vue. L'anglais est dans `index.html` (`TRAD_EN`, `TRAD_EN_NUM`, `TRAD_EN_CTX`) ; l'italien et le chinois sont dans `i18n/it.js` et `i18n/zh.js`, chargés seulement quand la langue est choisie. Un texte absent du dictionnaire reste en français : l'ajouter au dictionnaire suffit.
+- L'app est écrite en français ; dans une autre langue, chaque texte affiché est remplacé au vol d'après un dictionnaire, des modèles avec nombres, quelques motifs et des sens selon la vue. L'anglais est dans `app.js` (`TRAD_EN`, `TRAD_EN_NUM`, `TRAD_EN_CTX`) ; l'italien et le chinois sont dans `i18n/it.js` et `i18n/zh.js`, chargés seulement quand la langue est choisie. Les textes de la nouvelle interface sont à part, dans `i18n/neuf-en.js`, `neuf-it.js` et `neuf-zh.js` (même principe, chargés eux aussi à la demande). Un texte absent du dictionnaire reste en français : l'ajouter au dictionnaire suffit.
 - La toute première ouverture dans une nouvelle langue demande la connexion (le fichier de la langue est ensuite gardé pour le hors-ligne) ; sans elle, l'app s'affiche en français.
 
 ## Pavé numérique (téléphone)
@@ -146,7 +175,11 @@ entrees/                  fichiers déposés par les routines Claude, appliqués
 data/courses.json         base de cours
 data/morning-brief.json   index des briefs
 data/briefs-texte.json    texte des briefs, pour la recherche
-data/marche-perso.json    favoris et pages du Marché
+data/briefs-articles.json titres, pages et petites couvertures des briefs, préparés par l'app (se refait tout seul)
+data/calendrier.json      événements du calendrier
+data/annuaire.json        tes ajouts à l'annuaire (parcours, notes et questions d'appel, coordonnées)
+data/linkedin.json        relations, messages et offres LinkedIn (écrit par la routine Claude)
+data/marche-perso.json    favoris, blocs de l'Accueil et pages du Marché
 data/offres.json          suivi des offres d'emploi (intéressé, candidaté, écarté, notes)
 data/patrimoine.json      comptes, opérations et positions, chiffrés avec ton code patrimoine
 documents/briefs/         PDF des briefs envoyés par « Ajouter le PDF du jour » (AAAA-MM-JJ.pdf)

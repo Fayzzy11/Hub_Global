@@ -1,0 +1,14 @@
+/* marché : dates sous la courbe d'une valeur, comparaison de deux valeurs, variations inconnues */
+.graph text{font-size:14px;fill:var(--doux);paint-order:stroke;stroke:var(--fond);stroke-width:4px;stroke-linejoin:round}
+#feuille .graph text{stroke:var(--fond)}
+.g-b{align-items:center;min-height:44px;margin:0 0 4px}.g-b .lien{padding:0 12px;font-size:15px}
+.cmp{display:grid;gap:2px;margin:-2px 0 10px}.cmp span{display:flex;align-items:center;gap:9px;min-height:36px;font-size:16px;font-weight:600;line-height:1.2}
+.cmp span>i{flex:none;width:20px;height:0;border-top:3px solid var(--bleu)}.cmp span+span>i{border-color:var(--encre)}
+.cmp span>b{margin-left:auto;font-weight:800;white-space:nowrap}.cmp .ic{margin:0 -10px 0 -6px}.cmp span:first-child{padding-right:37px}
+.pc #m-c>.gros,.pc .s-marche>.muet+.gros{max-width:340px}
+#m-c .nd{color:var(--doux);font-weight:500}
+.chif button[data-k=""]{display:none} /* pas encore de cours */
+@media (min-width:360px){.lv>span:first-child b{-webkit-line-clamp:3}} /* « à 5 ans », « hors US » : la fin du nom compte */
+/* tableau de nuit : la plus forte hausse est la plus bleue, pas la plus grise */
+:host([data-theme=dark]) #m-c .f3:not(.bas){background:color-mix(in srgb,var(--h2) 70%,var(--fond))}
+@media (prefers-color-scheme:dark){:host(:not([data-theme=light]):not([data-theme=dark])) #m-c .f3:not(.bas){background:color-mix(in srgb,var(--h2) 70%,var(--fond))}}

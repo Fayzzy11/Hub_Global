@@ -1,0 +1,5 @@
+/* offres et robots : ce que la maquette n'avait pas (soucis, aide, note) */
+.rob.souci{background:var(--peche)}.rob.souci b{display:block;margin-bottom:3px}.rob.fini.souci .p{color:var(--encre);stroke-width:2.2}
+.rob-b{display:flex;flex-wrap:wrap;gap:0 18px;margin:2px 0 -6px}.rob-b .lien{padding:0;color:var(--encre);text-decoration:underline;text-underline-offset:3px}
+#off-h .rob .lien{min-height:44px}
+.aide-r{list-style:decimal;margin:4px 0 18px;padding-left:22px;line-height:1.45}.aide-r li{margin-bottom:12px}.aide-r a{color:var(--bleu);font-weight:600;text-decoration:underline;text-underline-offset:3px}.aide-r b{overflow-wrap:anywhere}

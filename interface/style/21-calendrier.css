@@ -1,0 +1,8 @@
+/* calendrier : ce qui s'ajoute à la maquette */
+.reg.en-retrait{padding-left:38px}
+.alerte.calme{color:var(--doux)}
+.gh.lu{font-weight:800}
+.hh:has(.lu)+p{padding-top:10px}
+/* le dernier jour, dans « Du 4 au 8 janvier » : il se touche comme la date, sans rien décaler */
+.au-j label{position:relative;display:inline-block;color:var(--bleu);border-radius:8px}.au-j b{font-weight:700}.au-j label:focus-within{outline:3px solid var(--bleu);outline-offset:1px}
+.au-j input{position:absolute;left:-12px;top:-6px;width:calc(100% + 24px);height:44px;opacity:0;cursor:pointer;font-size:16px}

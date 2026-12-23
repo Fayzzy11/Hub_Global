@@ -1,0 +1,41 @@
+/* documents */
+#doc-h .gros{margin:12px 0 2px}.pc #doc-h .gros{width:auto;min-width:260px}
+.doc-e .alerte{padding:10px 0 0}.d-env{padding:12px 0 2px}.d-env p{font-size:15px;color:var(--encre2);margin-bottom:8px}
+.prog.va i{animation:d-va 1.4s ease-in-out infinite alternate}@keyframes d-va{from{transform:translateX(-40%)}to{transform:translateX(270%)}}
+@media (prefers-reduced-motion:reduce){.prog.va i{animation:none}}
+.d-bas{display:grid;gap:10px;margin-top:22px}.pc .d-bas{display:flex}.pc .d-bas .gros,.pc #p-doc .duo2 .gros{width:auto;min-width:0;padding-inline:22px}.pc #p-doc .duo2{justify-content:start}
+.fila .ic{width:44px;height:44px;margin:0 -10px 0 auto;display:grid;place-items:center}.fila .ic .p{width:22px;height:22px}.pc .fila .ic{margin-left:4px}
+.d-act{margin:14px 0 0}.d-act .sup,.d-act .sup .p{color:var(--brique)}
+.d-choix .cher{margin-top:4px}
+.d-texte{white-space:pre-wrap;overflow-wrap:anywhere;font-family:inherit;line-height:1.55;margin:14px 0 0;max-width:68ch;-webkit-user-select:text;user-select:text}
+/* au téléphone, « Annuler » passe en haut quand une fiche est ouverte : il ne couvre pas ses boutons */
+#scene:not(.pc) #feuille.la:has([data-a^=doc],[data-a^=site])~#toast{top:calc(var(--haut,0px) + 8px);bottom:auto}
+
+/* le tri, un par un */
+.pile>.td-c{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:12px 0 6px;transform-origin:50% 100%}
+.td-c .muet{padding:0;margin:0}.td-c h2{font-size:23px;line-height:1.12;margin:12px 0 3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;flex:none}
+.td-c>.muet{flex:none}
+.td-ap{flex:1;min-height:90px;margin-top:8px;border-radius:14px;overflow:hidden;background:var(--creux);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--doux);font-size:15px;text-align:center;border:1px solid var(--trait)}
+.td-ap.la{display:block;background:#fff}.td-ap canvas,.td-ap img{display:block;width:100%;height:auto}.td-ap img{height:100%;object-fit:contain;background:var(--creux)}
+.td-ap b{display:block;padding:6px 0;color:var(--bleu);font-size:16px}
+.td-ap pre{margin:0;padding:16px;font:15px/1.5 inherit;font-family:inherit;color:#10142B;white-space:pre-wrap;overflow-wrap:anywhere}.td-ap .ext{width:72px;height:72px;font-size:20px;border-radius:12px}
+.pile.td>.etiq{padding:8px 0 6px;flex:none}
+.td-d{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:none}
+.td-d button{position:relative;min-height:60px;padding:8px 14px;border-radius:14px;background:var(--creux);line-height:1.18;transition:transform .12s}.td-d button:active,.td-x button:active{transform:scale(.975)}
+.td-d b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-weight:700;font-size:16px;overflow-wrap:anywhere}.td-d small{display:block;font-size:14px;color:var(--doux);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.td-d .fort{background:var(--bleu);color:var(--sur-bleu)}.td-d .fort small{color:inherit;opacity:.86}
+.td-d kbd{position:absolute;right:12px;top:50%;margin-top:-10px;font:600 13px/20px inherit;font-family:inherit;opacity:.6}.pc .td-d button{padding-right:34px}
+.td-x{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;margin-top:8px;flex:none}.td-x button{min-height:48px;border-radius:14px;background:var(--creux);font-weight:600;font-size:15px;text-align:center}.td-x .sup{color:var(--brique)}
+.pc .pile.td{max-height:760px}.pc .td .rien .gros{max-width:360px}
+.td-f .fait{color:var(--doux)}.td-f .fait b{text-decoration:none}.td-f .l b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.td-f .l>span:last-child{min-width:0}
+.pc .td-f .l{width:100%;margin:0;padding-inline:4px}.pc .td-f .l+.l{box-shadow:inset 0 1px 0 var(--trait)}
+.sens.d{max-width:62vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:700px){#scene:not(.pc) .td-c h2{font-size:20px;-webkit-line-clamp:1}#scene:not(.pc) .td-d button{min-height:52px}#scene:not(.pc) .td{padding-bottom:12px}}
+
+/* mes sites : sans image, une vignette à la couleur du site */
+.site .vig{width:100%;height:100%;display:grid;place-items:center;background:color-mix(in srgb,var(--s,#1D3BE0) 90%,#000)}
+.site .vig b{font-size:92px;line-height:1;color:#fff;padding:0}.site .vig img{width:104px;height:104px;object-fit:contain;border-radius:22px;background:#fff;padding:10px}
+.logo.sans[style]{background:color-mix(in srgb,var(--s) 90%,#000);color:#fff;box-shadow:none}
+.ligne-c .boite{display:block}.si-x{display:block;margin:10px auto 0;padding:0 12px;color:var(--brique)}
+/* une image dans le lecteur : la vignette garde ses proportions */
+img.cv{object-fit:contain;background:#fff}

@@ -1,0 +1,88 @@
+/* ---------- lire un journal : page entière, colonne par colonne, ou texte seul ---------- */
+let LJ = null; // le lecteur ouvert
+const doucement = matchMedia("(prefers-reduced-motion:reduce)");
+const glisser = (z, x, y, doux) => { // un défilement qui arrive toujours, même si on appuie vite
+  cancelAnimationFrame(z._g); clearTimeout(z._f); const X = borne(x, 0, z.scrollWidth - z.clientWidth), Y = borne(y, 0, z.scrollHeight - z.clientHeight), fin = () => { cancelAnimationFrame(z._g); clearTimeout(z._f); z._vise = null; z.scrollLeft = X; z.scrollTop = Y; };
+  if (!doux || doucement.matches) return fin(); const x0 = z.scrollLeft, y0 = z.scrollTop, t0 = performance.now(); z._vise = Y; z._f = setTimeout(fin, 330);
+  const pas = t => { const q = Math.min(1, (t - t0) / 260), e = 1 - (1 - q) ** 3; z.scrollLeft = x0 + (X - x0) * e; z.scrollTop = y0 + (Y - y0) * e; if (q < 1) z._g = requestAnimationFrame(pas); else fin(); }; z._g = requestAnimationFrame(pas);
+};
+const hautDe = z => z._vise ?? z.scrollTop;
+const lecteur = (D, retourA = "Briefs") => {
+  const p = pousser(retourA, `<div class="jr" tabindex="-1"><aside class="jr-m"></aside><div class="jr-v"><div class="jr-t"><div class="jr-p"></div><u class="cadre" hidden></u></div></div><div class="jr-x defile" hidden></div><div class="jr-b"></div></div>`, `<b class="jr-n">${esc(D.nom)}</b>`, D.nom); p.classList.add("plein"); $("#toast").classList.remove("la");
+  const z = $(".jr-v", p), t = $(".jr-t", p), f = $(".jr-p", p), cadre = $(".cadre", p), bar = $(".jr-b", p), tx = $(".jr-x", p), G = D.garde ? D.garde() : { p: 0, m: "page", c: 0 };
+  const E = LJ = { D, page: p, p: borne(G.p, 0, D.n - 1), m: VISE ? "texte" : pc ? "page" : G.m, c: G.c, k: 1, cols: [], H: D.H }; let jeton = 0, pose = -1;
+  const large = () => z.clientWidth / D.L, entiere = () => Math.min(large(), z.clientHeight / E.H);
+  const noter = () => { G.n = D.n; G.p = E.p; G.m = E.m === "libre" ? "page" : E.m; G.c = E.c; if (D.garde) garder(); };
+  const TAILLES = `<button type="button" class="ic" data-j="t-" aria-label="Texte plus petit"><b style="font-size:16px">A</b></button><button type="button" class="ic" data-j="t+" aria-label="Texte plus grand"><b style="font-size:24px">A</b></button>`;
+  const lignesT = () => $$("[data-pg]>*", tx), reperer = () => { const h = tx.scrollTop + 8, L = lignesT(), i = L.findIndex(x => x.offsetTop + x.offsetHeight > h); return i < 0 ? null : [i, (h - L[i].offsetTop) / L[i].offsetHeight]; };
+  const reposer = q => { const x = q && lignesT()[q[0]]; if (x) tx.scrollTop = x.offsetTop + q[1] * x.offsetHeight - 8; situer(); }; // la même ligne reste en haut, quelle que soit la taille
+  const tailler = n => { const q = D.flux ? reperer() : null; S.taille = borne(S.taille + n, 16, 26); tx.style.fontSize = S.taille + "px"; garder(); if (q) reposer(q); };
+  const situer = () => { if (E.m !== "texte" || !D.flux || !tx.dataset.pret) return; clearTimeout(E.si); G.r = reperer(); const y = tx.scrollTop + 90; let n = 0; $$("[data-pg]", tx).forEach(s => { if (s.offsetTop <= y) n = +s.dataset.pg; }); G.y = tx.scrollTop / Math.max(1, tx.scrollHeight - tx.clientHeight); G.yp = n; if (G.y > .995) G.yp = n = D.n - 1; if (n !== E.p) { E.p = n; E.c = 0; noter(); dessinerBarre(); } else garder(); };
+  const zoomer = (k, cx, cy) => { // garde sous le doigt le point (cx, cy) de la fenêtre
+    const x = (z.scrollLeft + cx - t.offsetLeft) / E.k, y = (z.scrollTop + cy - t.offsetTop) / E.k; E.k = borne(k, entiere() * .98, 6); taille(); z.scrollLeft = x * E.k - cx + t.offsetLeft; z.scrollTop = y * E.k - cy + t.offsetTop;
+  };
+  const taille = () => { t.style.width = D.L * E.k + "px"; t.style.height = E.H * E.k + "px"; f.style.transform = `scale(${E.k})`; clearTimeout(E.net); if (D.net) E.net = setTimeout(() => D.net(f, E.p, E.k), 160); };
+  const dessinerBarre = () => {
+    const n = E.cols.length, col = E.m === "col" || E.m === "texte", bas = !col || fin(), der = E.c >= n - 1, suite = E.p >= D.n - 1 && der && bas ? "Fin" : bas && der ? `Page ${E.p + 2}` : "Suite";
+    bar.innerHTML = E.m === "texte" && D.flux ? `<button type="button" class="mini-p" data-j="page" aria-label="Voir la page"><span data-v="${E.p}">${D.vign(E.p)}</span></button><span class="ou">Page ${E.p + 1}<small>sur ${D.n}</small></span>${pc ? "" : TAILLES}<button type="button" class="bt fort" data-j="arts">Articles</button>` : col ? `<button type="button" class="mini-p" data-j="page" aria-label="Voir la page entière"><span data-v="${E.p}">${D.vign(E.p)}</span><u style="${zone(E.cols[E.c])}"></u></button><span class="ou">Colonne ${E.c + 1}<small>sur ${n}</small></span>${pc ? `<button type="button" class="ic" data-j="prec" aria-label="Colonne précédente" ${E.c || E.p ? "" : "disabled"}>${P("gauche")}</button>` : ""}<button type="button" class="bt" data-j="texte" aria-pressed="${E.m === "texte"}">Texte</button><button type="button" class="bt fort" data-j="suite" ${suite === "Fin" ? "disabled" : ""}>${suite}</button>`
+      : `<button type="button" class="bt ic-p" data-j="pages" aria-label="Toutes les pages">${P("pages")}</button><span class="pas-p"><button type="button" class="ic" data-j="av" aria-label="Page précédente" ${E.p ? "" : "disabled"}>${P("gauche")}</button><span class="ou">${E.p + 1} sur ${D.n}</span><button type="button" class="ic" data-j="ap" aria-label="Page suivante" ${E.p < D.n - 1 ? "" : "disabled"}>${P("droite")}</button></span>${D.flux ? `<button type="button" class="bt fort" data-j="texte">Lire</button>` : n ? `<button type="button" class="bt fort" data-j="col">Lire en colonnes</button>` : ""}`;
+    if (pc) bar.insertAdjacentHTML("beforeend", `<span class="zm"><button type="button" class="ic" data-j="moins" aria-label="Réduire">−</button><button type="button" class="ic" data-j="plus" aria-label="Agrandir">+</button><button type="button" class="bt" data-j="largeur">Largeur</button><button type="button" class="bt" data-j="page">Page entière</button></span>`);
+    if (col) D.remplir?.(bar);
+    $$(".jr-m button", p).forEach((b, i) => b.setAttribute("aria-pressed", i === E.p));
+    if (pc && !F.classList.contains("la")) (E.m === "texte" ? tx : z).focus({ preventScroll: true });
+  };
+  const zone = c => c ? `left:${c.x / D.L * 100}%;top:${c.y / E.H * 100}%;width:${c.w / D.L * 100}%;height:${c.h / E.H * 100}%` : "display:none";
+  const fin = () => { if (E.m === "texte") return hautDe(tx) + tx.clientHeight >= tx.scrollHeight - 12; const c = E.cols[E.c]; return !c || hautDe(z) + z.clientHeight >= Math.min((c.y + c.h) * E.k + t.offsetTop + 4, z.scrollHeight - 2); };
+  const montrer = async (m, o = {}) => {
+    const j = ++jeton; E.m = m;
+    if (pose !== E.p) { const n = E.p; let L = []; pose = -1; E.cols = []; clearTimeout(E.net); z.classList.add("att"); f.style.width = D.L + "px"; f.style.height = D.H + "px"; try { await D.poser(f, n); } catch {} if (j !== jeton) return; try { L = await D.cols(n); } catch (e) { console.warn(e); } if (j !== jeton) return; pose = n; E.cols = L; E.H = D.hautDe?.(n) || D.H; f.style.height = E.H + "px"; z.classList.remove("att"); if (E.c >= L.length) E.c = E.c === 999 ? Math.max(0, L.length - 1) : 0; }
+    if ((m === "col" || (m === "texte" && !D.flux)) && !E.cols.length) m = E.m = "page";
+    p.dataset.m = m; tx.hidden = m !== "texte"; cadre.hidden = m !== "col";
+    if (m === "page") { E.k = (pc ? !E.tout : z.clientWidth > z.clientHeight) ? large() : entiere(); taille(); z.scrollTo(0, 0); }
+    if (m === "col" || (m === "texte" && !D.flux)) { const c = E.cols[E.c]; E.k = Math.min(18.5 / (D.corpsDe?.(E.p) || D.corps), (z.clientWidth - 26) / c.w); taille(); cadre.style.cssText = zone(c); glisser(z, (c.x + c.w / 2) * E.k - z.clientWidth / 2 + t.offsetLeft, c.y * E.k - 14 + t.offsetTop, o.doux); }
+    if (m === "texte" && D.flux) { tx.style.fontSize = S.taille + "px"; if (!tx.dataset.pret) { tx.innerHTML = `<div class="rien" style="padding-inline:0"><b class="large">Ouverture…</b></div>`; const X = await D.flux().catch(() => null); if (j !== jeton) return; if (!X?.some(e => e.length)) { VISE = null; tx.innerHTML = `<div class="rien" style="padding-inline:0"><b class="large">Pas de texte à reprendre</b><p>${X ? "Ce PDF est fait d’images." : "Le texte de ce PDF ne se lit pas."} Touche « Page » en bas pour voir ses pages.</p></div>`; noter(); return dessinerBarre(); } tx.innerHTML = rendreFlux(X); tx.dataset.pret = 1; } const sec = $(`[data-pg="${E.p}"]`, tx); if (G.r && G.yp === E.p && !o.saut) reposer(G.r); else tx.scrollTop = E.p ? sec.offsetTop - 8 : 0; if (VISE) { const v = VISE; VISE = null; viser(tx, v); situer(); } }
+    else if (m === "texte") { const x = await D.texte(E.p, E.cols[E.c], f); if (j !== jeton) return; tx.style.fontSize = S.taille + "px"; tx.innerHTML = `<div class="tailles"><button type="button" class="ic" data-j="t-" aria-label="Texte plus petit"><b style="font-size:16px">A</b></button><button type="button" class="ic" data-j="t+" aria-label="Texte plus grand"><b style="font-size:24px">A</b></button></div>${x.t ? `<h2 class="large">${esc(x.t)}</h2>` : ""}${x.P.map(q => `<p>${esc(q)}</p>`).join("")}`; glisser(tx, 0, 0); }
+    noter(); dessinerBarre();
+  };
+  tx.addEventListener("scroll", () => { clearTimeout(E.si); E.si = setTimeout(situer, 120); }, { passive: true });
+  const changer = (d, m = "page") => { const n = E.p + d; if (n < 0 || n >= D.n) return; E.p = n; E.c = 0; montrer(m); };
+  const suite = () => {
+    if (z.classList.contains("att")) return;
+    if (!fin()) { const e = E.m === "texte" ? tx : z; const y = hautDe(e) + e.clientHeight - (E.m === "texte" ? 60 : 44), c = E.cols[E.c]; glisser(e, e.scrollLeft, e === z ? Math.min(y, Math.max((c.y + c.h) * E.k + t.offsetTop + 14 - z.clientHeight, c.y * E.k - 14 + t.offsetTop)) : y, 1); return; }
+    if (E.c < E.cols.length - 1) { E.c++; montrer(E.m, { doux: 1 }); } else changer(1, E.m);
+  };
+  const precedent = () => { if (z.classList.contains("att")) return; if (E.c > 0) { E.c--; montrer(E.m, { doux: 1 }); } else if (E.p) { E.p--; E.c = 999; montrer(E.m); } };
+  const J1 = { prec: () => precedent(), page: () => { situer(); E.tout = 1; montrer("page"); }, largeur: () => { situer(); E.tout = 0; montrer("page"); }, col: () => montrer("col"), texte: () => montrer(E.m === "texte" && !D.flux ? "col" : "texte"), arts: () => { const T = $$("h2[data-t]", tx); feuille(`${fTete(pl(T.length, "article"))}<div class="f-corps">${T.map((h, i) => `<button type="button" class="l" data-a="article" data-i="${i}"><b lang="en">${esc(h.textContent)}</b>${chev}</button>`).join("")}</div>`, { nom: "Articles" }); }, suite, av: () => changer(-1), ap: () => changer(1),
+    plus: () => { if (E.m === "texte") return J1["t+"](); E.m = "libre"; p.dataset.m = "libre"; cadre.hidden = true; zoomer(E.k * 1.25, z.clientWidth / 2, z.clientHeight / 2); dessinerBarre(); }, moins: () => { if (E.m === "texte") return J1["t-"](); E.m = "libre"; p.dataset.m = "libre"; cadre.hidden = true; zoomer(E.k / 1.25, z.clientWidth / 2, z.clientHeight / 2); dessinerBarre(); },
+    "t-": () => tailler(-2), "t+": () => tailler(2),
+    pages: () => { feuille(`<div class="f-tete"><h2 class="h2">${pl(D.n, "page")}</h2><button type="button" class="ic" data-a="fermer" aria-label="Fermer">${P("croix")}</button></div><div class="f-corps"><div class="toutes">${Array.from({ length: D.n }, (_, i) => `<button type="button" data-a="pageJ" data-i="${i}" aria-pressed="${i === E.p}" aria-label="Page ${i + 1}"><span data-v="${i}">${D.vign(i)}</span>${i + 1}</button>`).join("")}</div></div>`, { nom: "Pages" }); D.remplir?.(F); } };
+  E.aller = i => { E.p = i; E.c = 0; montrer(E.m === "texte" && D.flux ? "texte" : "page", { saut: 1 }); }; E.article = i => { const h = $(`h2[data-t="${i}"]`, tx), r = h?.previousElementSibling; if (h) glisser(tx, 0, (r?.matches(".rub") ? r : h).offsetTop - 14, 1); }; E.fait = J1; E.montrer = montrer;
+  p.addEventListener("click", e => { const b = e.target.closest("[data-j]"); if (b && !b.disabled) J1[b.dataset.j](); });
+  let att = 0; [z, tx].forEach(x => x.addEventListener("scroll", () => { clearTimeout(att); att = setTimeout(() => { if (E.m === "col" || E.m === "texte") { const b = $("[data-j=suite]", bar), n = E.cols.length, der = E.c >= n - 1; if (b) { const dit = fin() && der ? (E.p >= D.n - 1 ? "Fin" : `Page ${E.p + 2}`) : "Suite"; if (b.textContent !== dit) { b.textContent = dit; b.disabled = dit === "Fin"; } } } }, 90); }, { passive: true }));
+  // les doigts : pincer pour zoomer, balayer pour changer, deux touches pour cadrer une colonne
+  let q = null, gl = null, dt = null;
+  const ici = (x, y) => { const r = z.getBoundingClientRect(), s = r.width / z.offsetWidth || 1; return [(x - r.left) / s, (y - r.top) / s, s]; };
+  const milieu = e => { const [a, b] = e.touches, [x, y] = ici((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2); return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x, y }; };
+  z.addEventListener("touchstart", e => { if (e.touches.length === 2) { const m = milieu(e); q = { d: m.d, k: E.k }; gl = null; E.m = "libre"; p.dataset.m = "libre"; cadre.hidden = true; } }, { passive: true });
+  z.addEventListener("touchmove", e => { if (q && e.touches.length === 2) { e.preventDefault(); const m = milieu(e); zoomer(q.k * m.d / q.d, m.x, m.y); } }, { passive: false });
+  z.addEventListener("touchend", e => { if (q && e.touches.length < 2) { q = null; if (E.k <= entiere() * 1.03) montrer("page"); else dessinerBarre(); } });
+  z.addEventListener("wheel", e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); if (E.m !== "libre") { E.m = "libre"; p.dataset.m = "libre"; cadre.hidden = true; } zoomer(E.k * Math.exp(-e.deltaY / 240), ...ici(e.clientX, e.clientY)); clearTimeout(att); att = setTimeout(dessinerBarre, 140); }, { passive: false });
+  z.addEventListener("pointerdown", e => { cancelAnimationFrame(z._g); clearTimeout(z._f); z._vise = null; if (e.isPrimary) gl = { x: e.clientX, y: e.clientY, t: e.timeStamp, sl: z.scrollLeft, st: z.scrollTop, s: e.pointerType === "mouse" }; });
+  z.addEventListener("pointermove", e => { if (gl?.s && e.buttons && !e.target.closest("[data-j]")) { const dx = e.clientX - gl.x, dy = e.clientY - gl.y; if (gl.tire || Math.hypot(dx, dy) > 5) { gl.tire = 1; const s = ici(0, 0)[2]; z.scrollLeft = gl.sl - dx / s; z.scrollTop = gl.st - dy / s; } } });
+  z.addEventListener("pointerup", e => {
+    const g = gl; gl = null; if (!g || q) return; const dx = e.clientX - g.x, dy = e.clientY - g.y, [px, py] = ici(e.clientX, e.clientY);
+    if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy) * 1.4 && E.m !== "libre" && (!g.s || !pc)) { if (E.m === "page") changer(dx < 0 ? 1 : -1); else if (z.classList.contains("att")) return; else if (dx < 0) { if (E.c < E.cols.length - 1) { E.c++; montrer("col", { doux: 1 }); } else changer(1, "col"); } else precedent(); return; }
+    if (Math.hypot(dx, dy) > 9) return;
+    if (dt && e.timeStamp - dt.t < 320 && Math.hypot(e.clientX - dt.x, e.clientY - dt.y) < 34) {
+      dt = null; if (E.m === "col") return void montrer("page"); const X = (z.scrollLeft + px - t.offsetLeft) / E.k, Y = (z.scrollTop + py - t.offsetTop) / E.k, i = E.cols.findIndex(c => X >= c.x - 8 && X <= c.x + c.w + 8 && Y >= c.y - 8 && Y <= c.y + c.h + 8);
+      if (i >= 0) { E.c = i; montrer("col"); } else if (E.k > entiere() * 1.4) montrer("page"); else { E.m = "libre"; p.dataset.m = "libre"; zoomer(entiere() * 3, px, py); dessinerBarre(); }
+    } else dt = { t: e.timeStamp, x: e.clientX, y: e.clientY };
+  });
+  E.touche = e => { if (E.m === "texte" && D.flux && !"+=-".includes(e.key)) return; const k = e.key, a = { ArrowRight: "ap", ArrowLeft: "av", "+": "plus", "=": "plus", "-": "moins", "0": "largeur", " ": E.m === "page" || E.m === "libre" ? null : "suite" }[k]; if (!a) return; e.preventDefault(); if (E.m === "col" || E.m === "texte") { if (z.classList.contains("att")) return; if (k === "ArrowRight") { E.c < E.cols.length - 1 ? (E.c++, montrer(E.m, { doux: 1 })) : changer(1, E.m); return; } if (k === "ArrowLeft") return precedent(); } J1[a](); };
+  if (pc) $(".jr-m", p).innerHTML = Array.from({ length: D.n }, (_, i) => `<button type="button" data-a="pageJ" data-i="${i}" aria-label="Page ${i + 1}"><span data-v="${i}">${D.vign(i)}</span>${i + 1}</button>`).join(""); if (pc) D.remplir?.($(".jr-m", p));
+  p.redessine = () => { LJ = E; }; p.prendre = () => (E.m === "texte" ? tx : z).focus({ preventScroll: true }); z.tabIndex = tx.tabIndex = -1;
+  let v0 = z.offsetWidth + "|" + z.offsetHeight; const ro = new ResizeObserver(() => { const v = z.offsetWidth + "|" + z.offsetHeight; if (v === v0) return; v0 = v; if (E.m === "texte" && D.flux) return void (tx.dataset.pret && reposer(G.r)); if (E.m !== "page" && E.m !== "col") return; const y = z.scrollTop / E.k; montrer(E.m).then(() => { z.scrollTop = y * E.k; }); }); ro.observe(z);
+  let gx = null; tx.addEventListener("pointerdown", e => { gx = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY }; }); tx.addEventListener("pointerup", e => { if (!gx || D.flux) return; const dx = e.clientX - gx.x, dy = e.clientY - gx.y; gx = null; if (z.classList.contains("att") || Math.abs(dx) < 46 || Math.abs(dx) < Math.abs(dy) * 1.4) return; if (dx > 0) precedent(); else if (E.c < E.cols.length - 1) { E.c++; montrer("texte", { doux: 1 }); } else changer(1, "texte"); });
+  p.parti = () => { situer(); jeton++; ro.disconnect(); clearTimeout(E.net); if (LJ === E) LJ = null; D.fin?.(); }; montrer(E.m); return p;
+};
+Object.assign(ACT, { pageJ: b => { fermer(); LJ?.aller(+b.dataset.i); }, article: b => { fermer(); LJ?.article(+b.dataset.i); } });

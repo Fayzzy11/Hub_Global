@@ -1,0 +1,24 @@
+/* ---------- patrimoine ---------- */
+.coffre{max-width:520px;padding-top:14px}.coffre .h2{margin-bottom:8px}.coffre p{line-height:1.45}.coffre .alerte{padding:12px 0 0}.coffre form,.f-corps form{margin-top:6px}.coffre .gros,.f-corps form .gros{margin-top:16px}#pat-err:empty{display:none}
+.pat-et{display:flex;align-items:center;gap:10px;min-height:44px}.pat-et .lien{padding:0 4px;font-size:15px}
+.pat-suite{margin-top:12px}.pat-du{padding:0 0 2px}.pc .pat-du{max-width:420px;text-align:center}
+.p-g .gros+.muet{padding-bottom:12px}.p-g .gros+.lien,.coffre .gros+.lien{margin-top:6px}.p-g section>.lien.plein+.lien.plein{border-top:1px solid var(--trait)}
+#p-pat .gros,#feuille .gros{position:relative}#p-pat .gros input[type=file],#feuille .gros input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}#p-pat .gros:focus-within{outline:3px solid var(--bleu);outline-offset:2px}
+.pc #p-pat .defile .gros,.pc #p-pat .p-g .gros,.pc #p-pat .coffre .gros{width:100%}
+/* les lignes se touchent */
+.cat>button{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr) 74px;gap:10px;align-items:center;width:calc(100% + 16px);margin:0 -8px;padding:4px 8px;min-height:44px;border-radius:8px;line-height:1.2}
+.cat>button:active,.cpt:active,button.reg.pr:active{background:var(--creux)}.cat i{position:relative}.cat u{max-width:100%}.cat u.trop{background:var(--c-entretien)}
+.cat s{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-3px;border-radius:2px;background:var(--encre)}.cat b small{font-weight:500;line-height:1.1}
+.cat.pos>button{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 74px;min-height:58px;line-height:1.25;font-weight:650;padding-block:7px;border-radius:0}.cat.pos>button+button{box-shadow:inset 8px 0 0 var(--fond),inset -8px 0 0 var(--fond),inset 0 1px 0 var(--trait)}
+button.cpt{width:100%;text-align:left}.cpt i{font-style:normal}.op>span:nth-child(2){min-width:0}.op>span:nth-child(2) b{overflow-wrap:anywhere}button.reg.pr{text-align:left}.reg.pr .ic{margin-right:-12px;color:var(--doux);flex:none}.reg.pr .p{margin-left:0}.rd i{min-width:0}
+@media (hover:hover){.pc .cat>button:hover,.pc button.cpt:hover,.pc #p-pat button.l:hover{background:var(--creux)}}
+/* les feuilles : un grand montant, puis des lignes */
+.pat-m{display:flex;align-items:center;gap:8px;min-height:64px;margin:6px 0 2px;border-bottom:2px solid var(--trait)}.pat-m:focus-within{border-color:var(--bleu)}
+.pat-m input{flex:1;width:0;border:0;outline:0;background:none;padding:0;font-size:40px;line-height:1.1}.pat-m b{font-size:30px;color:var(--doux)}.pat-m .pa{margin-left:6px;flex:none}
+.pat-regs{margin-top:10px}.pat-regs .reg{border-bottom:1px solid var(--trait);min-height:54px}.pat-regs .reg:last-child{border-bottom:0}.pat-regs .reg>span:first-child{width:92px}.pat-regs .reg b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pat-regs .pat-b>span:first-child{width:auto;flex:1;color:var(--encre)}.pat-b small{display:block;color:var(--doux);font-size:14px;line-height:1.25;white-space:normal}.pat-b b{white-space:normal!important}
+.reg .sw,.pat-b input.sw{position:relative;inset:auto;width:52px;height:32px;opacity:1}
+.pat-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pat-lib{font-size:19px;font-weight:650;line-height:1.25;overflow-wrap:anywhere;padding:4px 0}.duo.une{grid-template-columns:1fr}
+.pat-aide h3{font-size:18px;font-weight:750;margin:14px 0 4px}.pat-aide p{line-height:1.45}
+.rgl input[type=text]{flex:1;border:0;outline:0;background:none;font-size:17px;min-height:44px}.f-corps .grp{padding-top:14px}.f-corps .grp .h2{font-size:19px}
+@media (max-width:359px){.cat>button{grid-template-columns:minmax(0,104px) minmax(0,1fr) 70px}.pat-m input{font-size:34px}}

@@ -1,13 +1,13 @@
 {
-  "name": "Hub",
-  "short_name": "Hub",
+  "name": "My Hub",
+  "short_name": "My Hub",
   "description": "Tableau de bord personnel : projets, marché, cours, réseau, documents.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#F5F0E6",
-  "theme_color": "#18202F",
+  "background_color": "#1D3BE0",
+  "theme_color": "#1D3BE0",
   "lang": "fr",
   "icons": [
     { "src": "assets/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
